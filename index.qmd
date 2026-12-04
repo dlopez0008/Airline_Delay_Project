@@ -1,0 +1,606 @@
+---
+title: "Airline Delay Modeling"
+subtitle: "A Mathematical Approach to Understanding and Predicting Flight Delays"
+author: "David Lopez"
+date: "2026"
+title-block-banner: false
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show Python Code"
+    code-tools: true
+    number-sections: true
+    smooth-scroll: true
+    theme: cosmo
+    css: styles.css
+---
+
+```{=html}
+<section class="hero-banner">
+  <div class="hero-content">
+    <div class="hero-label">DATA SCIENCE • MATHEMATICAL MODELING</div>
+    <h1>Understanding the Science Behind Airline Delays</h1>
+    <p>
+      Exploring historical flight data through statistical modeling,
+      predictive analytics, and Monte Carlo simulation.
+    </p>
+    <div class="hero-tags">
+      <span>Logistic Regression</span>
+      <span>Linear Regression</span>
+      <span>Monte Carlo Simulation</span>
+    </div>
+  </div>
+  <div class="hero-footer">
+    <span>RESEARCH PROJECT</span>
+    <span>2026</span>
+  </div>
+</section>
+```
+
+```{=html}
+<div class="dashboard-heading">
+  <span class="section-eyebrow">PROJECT AT A GLANCE</span>
+  <h2>Key Statistics</h2>
+  <p>A snapshot of the flight data and initial modeling results.</p>
+</div>
+
+<div class="stats-grid">
+
+  <div class="stat-card">
+    <div class="stat-label">CLEAN FLIGHT RECORDS</div>
+    <div class="stat-number">571,924</div>
+    <div class="stat-description">Historical observations analyzed</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">DELAY PROBABILITY</div>
+    <div class="stat-number">26.84%</div>
+    <div class="stat-description">Overall observed delay rate</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">LOGISTIC ROC AUC</div>
+    <div class="stat-number">0.6613</div>
+    <div class="stat-description">Classification model performance</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">AIRCRAFT TRANSITIONS</div>
+    <div class="stat-number">551,638</div>
+    <div class="stat-description">Valid consecutive flight records</div>
+  </div>
+
+</div>
+```
+
+# Introduction {#introduction}
+
+Airline delays represent a significant challenge for the aviation industry, affecting passengers, airline operations, airport efficiency, and overall transportation networks. Understanding the factors associated with flight delays is essential for improving operational planning and making more informed decisions.
+
+This project applies mathematical modeling, statistical analysis, and simulation techniques to investigate historical airline flight data. Using a dataset containing over half a million cleaned flight records, the analysis explores delay patterns, develops predictive models, and evaluates the uncertainty associated with airline operations.
+
+Several mathematical approaches are incorporated throughout the project, including logistic regression, linear regression, and Monte Carlo simulation. Together, these methods provide different perspectives on the probability of flight delays, the duration of delays, and the variability of airline operations.
+
+# Project Overview {#overview}
+
+The primary goal of this project is to demonstrate how mathematical modeling can be applied to real-world airline operational data.
+
+The analysis focuses on five objectives:
+
+1. Examine historical flight data and identify patterns in airline delays.
+2. Develop a logistic regression model to estimate the probability of a flight being delayed.
+3. Apply linear regression to estimate flight delay duration.
+4. Use Monte Carlo simulation to model the uncertainty in the number of delayed flights.
+5. Investigate aircraft transitions and how delays may carry over between consecutive flights.
+
+
+# Dataset & Exploratory Analysis {#dataset}
+
+## Dataset Overview
+
+This project analyzes historical airline on-time performance data to investigate the factors associated with flight delays.
+
+After data cleaning and preprocessing, the final analytical dataset contained **571,924 flight records**. Each observation represents a flight and includes information used to examine delay patterns across airlines, origin airports, and departure times.
+
+The exploratory analysis focuses on three questions:
+
+1. Do delay probabilities differ across airlines?
+2. Are certain origin airports associated with higher delay probabilities?
+3. Does departure time appear to influence the likelihood of a flight being delayed?
+
+These patterns help establish a foundation for the predictive and mathematical models developed later in the project.
+
+## Flight Delay Probability by Airline
+
+The first visualization compares the observed probability of flight delays across airlines.
+
+![Flight delay probability by airline](images/delay_probability_by_airline.png){fig-align="center" width="90%"}
+
+This comparison helps identify differences in delay patterns between carriers. Airline-level differences may reflect variations in operational practices, scheduling, network structure, and other factors.
+
+## Flight Delay Probability by Origin Airport
+
+The second visualization examines delay probabilities across origin airports.
+
+![Flight delay probability by origin airport](images/delay_probability_by_origin.png){fig-align="center" width="90%"}
+
+Airport-level comparisons provide another perspective on flight delays. Differences between airports may be associated with traffic volume, congestion, weather exposure, and operational conditions.
+
+## Flight Delay Probability by Departure Time
+
+The third visualization explores how delay probability varies throughout the day.
+
+![Flight delay probability by departure time](images/delay_probability_by_time.png){fig-align="center" width="90%"}
+
+Departure time is important because delays can accumulate as aircraft and airport operations progress throughout the day. Examining these patterns helps determine whether time-related variables should be considered in the predictive models.
+
+
+## Key Statistical Findings
+
+The exploratory analysis reveals several differences in observed flight delay probabilities across airlines, origin airports, and departure times.
+
+### Airline-Level Differences
+
+Among the airlines included in the analysis, NK recorded the highest observed delay probability at approximately 35.21%, followed by OH at 35.02% and B6 at 34.86%. In comparison, UA recorded the lowest observed probability at approximately 20.88%.
+
+These differences suggest that airline-level characteristics may be associated with variations in delay patterns. However, additional modeling is necessary to account for other operational and environmental factors.
+
+### Airport-Level Differences
+
+The origin airport analysis also reveals substantial variation in observed delay probabilities. MGM recorded the highest probability among the airports displayed, at approximately 44.55%.
+
+However, airport-level estimates should be interpreted alongside their corresponding sample sizes. Airports with fewer observations may produce less stable probability estimates. For example, MGM had only 101 recorded flights, whereas FLL had 8,681 observations and an observed delay probability of approximately 37.28%.
+
+### Departure-Time Patterns
+
+Departure time demonstrated one of the clearest patterns in the exploratory analysis. Evening departures recorded the highest delay probability at approximately 36.43%, compared with 31.85% for afternoon departures, 18.30% for morning departures, and 10.98% for early-morning departures.
+
+The approximately 25.45 percentage-point difference between evening and early-morning departures suggests that flight delays may be associated with the progression of daily airline operations.
+
+One possible explanation is delay propagation, in which disruptions affecting earlier flights influence the schedules of subsequent flights throughout the day. This relationship motivates further investigation through predictive modeling and aircraft transition analysis.
+
+### Implications for Mathematical Modeling
+
+These exploratory findings provide a foundation for the mathematical models developed in this project.
+
+Airline, origin airport, and departure-time characteristics provide potentially useful information for estimating flight delay probabilities. Additionally, the observed differences throughout the day motivate the investigation of aircraft-level delay propagation.
+
+The following sections use logistic regression, linear regression, Monte Carlo simulation, and Markov modeling to investigate these relationships further.
+
+
+# Mathematical Methodology {#methodology}
+
+## Overview of the Modeling Approach
+
+The project applies four mathematical and statistical techniques to investigate different aspects of airline delays. Each method addresses a separate component of the problem, allowing the analysis to examine delay occurrence, delay duration, overall delay uncertainty, and the relationship between consecutive aircraft operations.
+
+The four approaches are:
+
+1. **Logistic Regression:** Estimates the probability that a flight experiences a departure delay of at least 15 minutes.
+2. **Linear Regression:** Estimates the duration of a flight's departure delay in minutes.
+3. **Monte Carlo Simulation:** Models the expected number of delayed flights across repeated simulated scenarios.
+4. **Markov Chain Modeling:** Examines how delay states transition between consecutive flights operated by the same aircraft.
+
+## 1. Logistic Regression: Predicting Flight Delays
+
+Logistic regression is a classification technique used to estimate the probability of an event occurring. In this project, the objective is to determine whether a flight will experience a departure delay of 15 minutes or more.
+
+The response variable is `DEP_DEL15`, which indicates whether a flight meets the 15-minute delay threshold.
+
+The model estimates the probability of a delayed flight using the logistic function:
+
+$$
+P(Y=1\mid X)=\frac{1}{1+e^{-(\beta_0+\beta_1X_1+\cdots+\beta_kX_k)}}
+$$
+
+Where:
+
+- \(Y\) represents the binary delay outcome.
+- \(X_1,\ldots,X_k\) represent the explanatory variables.
+- \(\beta_0\) represents the intercept.
+- \(\beta_1,\ldots,\beta_k\) represent the estimated coefficients.
+- \(P(Y=1\mid X)\) represents the probability of a flight being delayed.
+
+### Predictor Variables
+
+The model incorporates several operational and scheduling characteristics:
+
+- Operating airline (`OP_CARRIER`)
+- Origin airport (`ORIGIN`)
+- Destination airport (`DEST`)
+- Departure time bucket (`TIME_BUCKET`)
+- Day of the week (`DAY_OF_WEEK`)
+- Month (`MONTH`)
+- Scheduled departure hour (`DEP_HOUR`)
+
+The airport variables were grouped using the most frequently represented airports to manage the number of categorical predictors.
+
+### Model Preparation
+
+The dataset was divided into training and testing subsets using an 80/20 stratified split. Stratification preserved the approximate proportion of delayed and non-delayed flights in both subsets.
+
+Categorical variables were converted into numerical representations using one-hot encoding. Missing numerical values were handled through median imputation, and numerical features were standardized.
+
+A balanced logistic regression model was fitted using the training data to account for differences in the frequency of delayed and non-delayed observations.
+
+### Evaluation
+
+The model was evaluated using classification accuracy and the Receiver Operating Characteristic Area Under the Curve (ROC AUC).
+
+Accuracy measures the proportion of correctly classified observations, while ROC AUC measures how effectively the model distinguishes between delayed and non-delayed flights across different classification thresholds.
+
+## 2. Linear Regression: Estimating Delay Duration
+
+While logistic regression predicts whether a flight will be delayed, linear regression examines the magnitude of the departure delay.
+
+The objective is to estimate the number of minutes a flight is delayed based on its operational and scheduling characteristics.
+
+The linear regression model is expressed as:
+
+$$
+\hat{Y}=\beta_0+\beta_1X_1+\beta_2X_2+\cdots+\beta_kX_k
+$$
+
+Where:
+
+- \(\hat{Y}\) represents the predicted departure delay in minutes.
+- \(X_1,\ldots,X_k\) represent the explanatory variables.
+- \(\beta_0\) represents the intercept.
+- \(\beta_1,\ldots,\beta_k\) represent the estimated coefficients.
+
+### Response Variable and Preparation
+
+The response variable is `DEP_DELAY`, representing departure delay in minutes.
+
+For this model, negative departure delays were set to zero because the analysis focuses on nonnegative delay duration. Extreme values were capped at the 99th percentile to reduce the influence of unusually large delays.
+
+The same general predictor variables and preprocessing approach used in logistic regression were applied. The data was divided into training and testing subsets using an 80/20 split.
+
+### Evaluation
+
+The model was evaluated using three regression metrics:
+
+- **Mean Absolute Error (MAE):** Measures the average absolute difference between actual and predicted delay durations.
+- **Root Mean Squared Error (RMSE):** Measures prediction error while assigning greater weight to larger errors.
+- **R-squared:** Measures the proportion of variation in the response variable explained by the model.
+
+These metrics help evaluate how accurately the model estimates departure delay duration.
+
+## 3. Monte Carlo Simulation: Modeling Delay Uncertainty
+
+Monte Carlo simulation is a computational technique that uses repeated random sampling to examine the possible outcomes of a process.
+
+In this project, the simulation estimates the number of delayed flights within a group of 10,000 flights using the historical probability of delay.
+
+The observed historical delay probability was approximately 0.268377, or 26.84%.
+
+The number of delayed flights in each simulation follows a binomial probability distribution:
+
+$$
+X\sim\operatorname{Binomial}(n,p)
+$$
+
+Where:
+
+- \(X\) represents the number of delayed flights.
+- \(n=10,000\) represents the total number of simulated flights.
+- \(p=0.268377\) represents the historical probability of a flight being delayed.
+
+### Simulation Procedure
+
+The simulation was conducted using the following process:
+
+1. Set the number of flights to 10,000.
+2. Use the historical delay probability of 0.268377.
+3. Generate 10,000 Bernoulli outcomes for each simulation run.
+4. Repeat the process 2,000 times.
+5. Record the number of delayed flights in each run.
+6. Calculate the mean and the 2.5th and 97.5th percentiles of the simulated outcomes.
+
+A random seed of 42 was used to make the simulation reproducible.
+
+### Sensitivity Analysis
+
+A sensitivity analysis was also conducted to examine how changes in the assumed delay probability affect the expected number of delayed flights.
+
+The simulation tested probabilities that were 5 and 10 percentage points below and above the historical baseline.
+
+This analysis helps evaluate how the expected number of delayed flights changes under different assumptions about overall delay conditions.
+
+## 4. Markov Chain Modeling: Aircraft Delay Propagation
+
+A Markov chain is a mathematical model used to describe transitions between states over time. It is particularly useful when the current state of a process is used to estimate the probability of its next state.
+
+In this project, Markov modeling is used to investigate whether the delay status of one flight is associated with the delay status of the next flight operated by the same aircraft.
+
+### Defining the Delay States
+
+Each flight is assigned to one of three operational states based on its departure delay:
+
+| State | Definition |
+|---|---|
+| ON_TIME | Departure delay of 0 minutes or less |
+| MINOR | Departure delay greater than 0 and up to 30 minutes |
+| MAJOR | Departure delay greater than 30 minutes |
+
+These categories allow the analysis to distinguish between flights that operate on time, experience smaller delays, or experience more substantial delays.
+
+### Constructing Aircraft Transitions
+
+Flights are grouped by aircraft identification number (`TAIL_NUM`) and arranged chronologically.
+
+A transition is recorded when two consecutive flights are operated by the same aircraft and the next flight occurs within 24 hours.
+
+This process produced 551,638 valid aircraft transitions.
+
+Each transition represents a movement from one departure-delay state to another.
+
+### Transition Probability Matrix
+
+The transition probabilities are organized into a matrix:
+
+$$
+P=
+\begin{bmatrix}
+P_{11}&P_{12}&P_{13}\\
+P_{21}&P_{22}&P_{23}\\
+P_{31}&P_{32}&P_{33}
+\end{bmatrix}
+$$
+
+Each entry represents the probability of moving from one delay state to another.
+
+For example, the probability of transitioning from ON_TIME to MAJOR measures how frequently an aircraft's next observed flight experiences a major delay after its previous flight operated on time.
+
+The transition probabilities are calculated by dividing each transition count by the total number of transitions originating from the corresponding state.
+
+### Stationary Distribution
+
+The stationary distribution describes the long-run proportions of time the Markov chain is expected to spend in each state, assuming the transition probabilities remain stable and the chain satisfies the necessary conditions.
+
+It is represented by:
+
+$$
+\pi P=\pi
+$$
+
+Where \(\pi\) is the stationary probability vector and \(P\) is the transition probability matrix.
+
+The stationary distribution provides an additional perspective on the long-run behavior of aircraft delay states.
+
+## Methodology Summary
+
+Together, these four techniques provide complementary perspectives on airline delays.
+
+Logistic regression investigates the probability of a delay occurring, while linear regression estimates its duration. Monte Carlo simulation examines the uncertainty surrounding the total number of delayed flights, and Markov chain modeling investigates how delay conditions transition between consecutive flights operated by the same aircraft.
+
+Combining these methods allows the project to examine airline delays as both an individual flight prediction problem and a broader operational process.
+
+
+# Results & Model Evaluation {#results}
+
+This section evaluates the performance of the statistical models and simulations developed to examine airline delays. The analysis includes logistic regression, linear regression, Monte Carlo simulation, sensitivity analysis, and a Markov chain model. Each approach examines a different aspect of airline delays, from predicting whether a flight will be delayed to understanding how delays may persist across consecutive flights.
+
+## Overall Model Results
+
+The dataset contained 571,924 clean flight records, with an overall departure delay probability of approximately 26.84%. The following table summarizes the primary results obtained from the modeling process.
+
+| Metric | Result |
+|:---|---:|
+| Clean flight records | 571,924 |
+| Overall delay probability | 26.84% |
+| Logistic regression accuracy | 61.03% |
+| Logistic regression ROC AUC | 0.6613 |
+| Linear regression RMSE | 41.89 minutes |
+| Linear regression MAE | 24.66 minutes |
+| Linear regression R-squared | 0.0480 |
+| Valid aircraft transitions | 551,638 |
+
+These results provide an overview of the dataset and the performance of each modeling approach. The logistic regression model demonstrated moderate classification ability, while the linear regression model had limited explanatory power. The simulation and Markov chain models provided additional insight into expected delays and delay persistence.
+
+## Logistic Regression Results
+
+The logistic regression model was developed to predict whether a flight would experience a departure delay of at least 15 minutes. The model achieved an accuracy of 61.03% and a ROC AUC score of 0.6613.
+
+The confusion matrix provides additional information about the model's classification performance.
+
+| Actual Outcome | Predicted On Time | Predicted Delayed |
+|:---|---:|---:|
+| On Time | 8,808 | 5,850 |
+| Delayed | 1,945 | 3,397 |
+
+The model correctly classified 8,808 on-time flights and 3,397 delayed flights. However, it incorrectly classified 5,850 on-time flights as delayed and failed to identify 1,945 flights that actually experienced delays.
+
+The model identified approximately 63.55% of actual delayed flights, but its predictions also included a relatively large number of false alarms. This indicates that the model can identify some delay patterns, although its ability to make accurate individual predictions remains limited.
+
+### ROC Curve
+
+The ROC curve evaluates the model's ability to distinguish between on-time and delayed flights across different classification thresholds. The resulting ROC AUC of 0.6613 indicates that the model performs better than random classification, but there is room for improvement.
+
+![ROC Curve for Logistic Regression](images/roc_curve.png){fig-align="center" width="85%"}
+
+### Confusion Matrix
+
+The confusion matrix illustrates the relationship between the actual flight outcomes and the model's predictions.
+
+![Logistic Regression Confusion Matrix](images/confusion_matrix.png){fig-align="center" width="75%"}
+
+## Linear Regression Results
+
+Linear regression was used to estimate departure delay duration in minutes. Unlike logistic regression, which predicts a binary outcome, this model attempts to estimate the numerical length of a delay.
+
+The model produced the following results:
+
+| Evaluation Metric | Result |
+|:---|---:|
+| Root Mean Squared Error (RMSE) | 41.89 minutes |
+| Mean Absolute Error (MAE) | 24.66 minutes |
+| R-squared | 0.0480 |
+
+The MAE indicates that the model's predictions differed from actual departure delays by approximately 24.66 minutes on average. The RMSE of 41.89 minutes indicates that larger prediction errors also affected the model's performance.
+
+The R-squared value of 0.0480 means that the model explained approximately 4.8% of the variation in departure delay duration. This suggests that the selected predictors were not sufficient to explain much of the variation in delay length.
+
+![Linear Regression Actual vs. Predicted Departure Delays](images/linear_actual_vs_predicted.png){fig-align="center" width="85%"}
+
+Overall, linear regression was less effective at estimating the exact duration of departure delays than the logistic model was at classifying delay outcomes. Additional variables, such as weather conditions, airport congestion, and operational disruptions, could potentially improve its performance.
+
+## Monte Carlo Simulation Results
+
+The Monte Carlo simulation was used to estimate the number of delayed flights within a group of 10,000 flights. The historical delay probability of 26.84% was used as the input probability.
+
+The simulation was performed 2,000 times, with each run representing 10,000 flights.
+
+| Simulation Metric | Result |
+|:---|---:|
+| Historical delay probability | 26.84% |
+| Flights per simulation | 10,000 |
+| Number of simulation runs | 2,000 |
+| Average delayed flights | 2,684.86 |
+| Lower 95th percentile | 2,599 |
+| Upper 95th percentile | 2,774.05 |
+
+Based on the historical probability, the theoretical expected number of delayed flights is approximately 2,683.77 out of 10,000. The simulated average of 2,684.86 is very close to this expected value.
+
+The distribution below illustrates the variation in the number of delayed flights across the simulation runs.
+
+![Monte Carlo Distribution of Delayed Flights](images/monte_carlo_distribution.png){fig-align="center" width="85%"}
+
+The results demonstrate how probability distributions can be used to estimate potential operational outcomes. However, this simulation uses the historical delay probability as an input. Therefore, it demonstrates the behavior of the assumed probability model rather than independently validating the historical delay rate against an external FAA estimate.
+
+## Sensitivity Analysis
+
+Sensitivity analysis was performed to evaluate how changes in the assumed delay probability affect the expected number of delayed flights. Five probability scenarios were examined, ranging from approximately 16.84% to 36.84%.
+
+| Assumed Delay Probability | Average Delayed Flights |
+|---:|---:|
+| 16.84% | 1,684.60 |
+| 21.84% | 2,184.19 |
+| 26.84% | 2,683.42 |
+| 31.84% | 3,182.65 |
+| 36.84% | 3,684.28 |
+
+![Monte Carlo Sensitivity Analysis](images/sensitivity_analysis.png){fig-align="center" width="85%"}
+
+The results show a clear relationship between the assumed delay probability and the expected number of delayed flights. As the probability increases, the average number of delayed flights also increases.
+
+For example, increasing the assumed delay probability from approximately 26.84% to 36.84% raises the expected number of delayed flights by approximately 1,000 flights per 10,000 simulated flights.
+
+This analysis demonstrates how changes in the underlying delay rate can affect operational planning and expectations.
+
+## Markov Chain Results
+
+The Markov chain model examined whether the delay status of one flight could provide information about the delay status of the next flight operated by the same aircraft.
+
+Flights were grouped by aircraft tail number and arranged chronologically. Consecutive flights within the selected 24-hour window were used to construct the transition matrix.
+
+Three delay states were defined:
+
+- **ON_TIME:** Departure delay of zero minutes or less.
+- **MINOR:** Departure delay greater than zero and up to 30 minutes.
+- **MAJOR:** Departure delay greater than 30 minutes.
+
+A total of 551,638 valid aircraft transitions were identified.
+
+### Transition Probability Matrix
+
+Each row represents the previous flight's delay state, while each column represents the probability of the next flight entering a particular state.
+
+| Previous Flight | Next: ON_TIME | Next: MINOR | Next: MAJOR |
+|:---|---:|---:|---:|
+| ON_TIME | 67.94% | 23.55% | 8.51% |
+| MINOR | 46.12% | 39.54% | 14.34% |
+| MAJOR | 27.46% | 21.44% | 51.10% |
+
+![Markov Chain Transition Probability Heatmap](images/markov_transition_heatmap.png){fig-align="center" width="80%"}
+
+One of the most important findings is the probability of a major delay following another major delay. The model estimates this probability at approximately 51.10%.
+
+In comparison, when the previous flight was on time, the probability that the next flight experienced a major delay was approximately 8.51%.
+
+The results suggest that delays may persist across consecutive flights operated by the same aircraft. This pattern may reflect operational challenges such as aircraft turnaround time, scheduling constraints, and accumulated delays.
+
+However, these probabilities represent observed relationships rather than proof that one flight's delay directly causes the next flight to be delayed.
+
+### Delay Propagation
+
+Three transitions were examined to highlight the potential persistence of major delays:
+
+| Transition | Probability |
+|:---|---:|
+| ON_TIME to MAJOR | 8.51% |
+| MINOR to MAJOR | 14.34% |
+| MAJOR to MAJOR | 51.10% |
+
+The probability of a major delay is substantially higher when the previous flight also experienced a major delay. This finding highlights the importance of considering aircraft scheduling and previous flight performance when evaluating airline delays.
+
+## Overall Discussion
+
+The results demonstrate that airline delays can be examined from several mathematical perspectives.
+
+Logistic regression provided a moderate ability to classify delayed flights, but the confusion matrix showed that many predictions were incorrect. Linear regression had limited explanatory power, suggesting that the available predictors did not capture many of the factors influencing delay duration.
+
+The Monte Carlo simulation demonstrated how historical delay probabilities can be used to estimate the number of delayed flights under different scenarios. The sensitivity analysis further showed how changes in the assumed delay rate influence expected operational outcomes.
+
+Finally, the Markov chain model identified a noticeable relationship between consecutive flights operated by the same aircraft. In particular, a major delay was followed by another major delay in approximately 51.10% of the observed transitions.
+
+These findings also have limitations. The regression models are restricted by the variables available in the dataset, and the simulation assumes a fixed delay probability within each scenario. The Markov chain relies on a first-order transition assumption and only considers the observed aircraft sequences included in the analysis. Consequently, the results should be interpreted as statistical patterns rather than definitive explanations of the causes of airline delays.
+
+Taken together, the models provide complementary perspectives on airline delay behavior and demonstrate how mathematical modeling can support the analysis of airline operations.
+
+
+# Conclusion & Future Improvements {#conclusion}
+
+## Conclusion
+
+This project examined airline departure delays through several mathematical and statistical modeling approaches. Using a dataset containing 571,924 clean flight records, the analysis explored delay patterns, developed predictive models, simulated potential delay scenarios, and investigated how delays may carry over between consecutive flights operated by the same aircraft.
+
+The exploratory analysis identified differences in delay probabilities across airlines, airports, and departure times. These patterns demonstrated that departure delays are not distributed uniformly across the airline industry. Certain airlines, airports, and departure periods experienced higher observed delay probabilities than others.
+
+The regression models provided different perspectives on predicting flight delays. Logistic regression achieved an accuracy of 61.03% and a ROC AUC of 0.6613, demonstrating moderate ability to distinguish between delayed and on-time flights. Linear regression, however, explained only approximately 4.8% of the variation in departure delay duration. These results suggest that predicting whether a flight will be delayed may be more practical with the selected variables than accurately estimating the length of that delay.
+
+The Monte Carlo simulation demonstrated how historical delay probabilities can be used to estimate potential operational outcomes. Across 2,000 simulations of 10,000 flights, the average number of delayed flights was approximately 2,685. The sensitivity analysis further illustrated how changes in the assumed delay probability can substantially affect the expected number of delayed flights.
+
+One of the most notable findings came from the Markov chain model. The analysis found that a flight following a major-delay flight had a 51.10% probability of also experiencing a major delay. This suggests that delays may persist across consecutive flights operated by the same aircraft, highlighting the importance of aircraft scheduling and operational planning.
+
+Overall, this project demonstrates how mathematical modeling can be applied to a real-world transportation problem. By combining exploratory data analysis, regression, probability distributions, simulation, and Markov chains, the project provides multiple ways to understand airline delay behavior. Although the models have limitations, their results offer useful insight into patterns that could support more informed airline operational decisions.
+
+## Future Improvements
+
+Although the models provided useful findings, several improvements could strengthen the analysis and increase its practical value.
+
+### 1. Incorporate Weather Data
+
+Weather conditions can have a significant relationship with airline delays. Future versions of this project could incorporate historical weather variables such as precipitation, snowfall, wind speed, visibility, and temperature. These variables could help explain delay patterns that are not captured by the current dataset.
+
+### 2. Improve Predictive Model Performance
+
+The regression models could be expanded by testing additional machine learning algorithms, including Random Forest, Gradient Boosting, and XGBoost. These approaches may capture nonlinear relationships and interactions between variables that traditional regression models cannot fully represent.
+
+Additional feature engineering could also improve predictions by incorporating scheduled departure time, route characteristics, airport congestion, and historical delay patterns.
+
+### 3. Expand the Markov Chain Model
+
+The Markov chain analysis could be improved by incorporating additional operational states and examining longer sequences of aircraft movements. Future work could also compare transition probabilities across airlines, airports, and different times of the day.
+
+This would provide a better understanding of whether delay persistence varies across different operational environments.
+
+### 4. Develop More Realistic Simulation Scenarios
+
+The current Monte Carlo simulation assumes a fixed delay probability within each scenario. Future simulations could use different probabilities based on airline, airport, departure time, and weather conditions.
+
+This would allow the simulation to represent more realistic operating conditions rather than assuming that every flight has the same probability of being delayed.
+
+### 5. Explore Operational and Financial Impacts
+
+Another opportunity would be to connect flight delays to their potential operational and financial consequences. Future analysis could estimate the effects of delays on aircraft utilization, missed connections, staffing, fuel consumption, and airline operating costs.
+
+These additions could help translate statistical findings into practical information for airline management and operational planning.
+
+## Final Thoughts
+
+Airline delays are influenced by multiple interconnected factors, making them a challenging problem to predict and manage. This project demonstrates that combining different mathematical approaches can provide a broader understanding of the problem than relying on a single model.
+
+The findings highlight the value of data-driven analysis in identifying patterns, evaluating uncertainty, and understanding how operational disruptions may develop. With additional data and more advanced modeling techniques, this work could be expanded into a more comprehensive framework for analyzing and anticipating airline delays.

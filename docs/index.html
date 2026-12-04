@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="David Lopez">
+<meta name="dcterms.date" content="2025-12-31">
+
+<title>Airline Delay Modeling</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-549806ee2085284f45b00abea8c6df48.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-471bec8f5f11876c2dcc97cc36a94945.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Airline Delay Modeling</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="./index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./#introduction"> 
+<span class="menu-text">Introduction</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./#dataset"> 
+<span class="menu-text">Dataset</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./#methodology"> 
+<span class="menu-text">Methodology</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./#results"> 
+<span class="menu-text">Results</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./#conclusion"> 
+<span class="menu-text">Conclusion</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
+  <li><a href="#overview" id="toc-overview" class="nav-link" data-scroll-target="#overview"><span class="header-section-number">2</span> Project Overview</a></li>
+  <li><a href="#dataset" id="toc-dataset" class="nav-link" data-scroll-target="#dataset"><span class="header-section-number">3</span> Dataset &amp; Exploratory Analysis</a>
+  <ul class="collapse">
+  <li><a href="#dataset-overview" id="toc-dataset-overview" class="nav-link" data-scroll-target="#dataset-overview"><span class="header-section-number">3.1</span> Dataset Overview</a></li>
+  <li><a href="#flight-delay-probability-by-airline" id="toc-flight-delay-probability-by-airline" class="nav-link" data-scroll-target="#flight-delay-probability-by-airline"><span class="header-section-number">3.2</span> Flight Delay Probability by Airline</a></li>
+  <li><a href="#flight-delay-probability-by-origin-airport" id="toc-flight-delay-probability-by-origin-airport" class="nav-link" data-scroll-target="#flight-delay-probability-by-origin-airport"><span class="header-section-number">3.3</span> Flight Delay Probability by Origin Airport</a></li>
+  <li><a href="#flight-delay-probability-by-departure-time" id="toc-flight-delay-probability-by-departure-time" class="nav-link" data-scroll-target="#flight-delay-probability-by-departure-time"><span class="header-section-number">3.4</span> Flight Delay Probability by Departure Time</a></li>
+  <li><a href="#key-statistical-findings" id="toc-key-statistical-findings" class="nav-link" data-scroll-target="#key-statistical-findings"><span class="header-section-number">3.5</span> Key Statistical Findings</a>
+  <ul class="collapse">
+  <li><a href="#airline-level-differences" id="toc-airline-level-differences" class="nav-link" data-scroll-target="#airline-level-differences"><span class="header-section-number">3.5.1</span> Airline-Level Differences</a></li>
+  <li><a href="#airport-level-differences" id="toc-airport-level-differences" class="nav-link" data-scroll-target="#airport-level-differences"><span class="header-section-number">3.5.2</span> Airport-Level Differences</a></li>
+  <li><a href="#departure-time-patterns" id="toc-departure-time-patterns" class="nav-link" data-scroll-target="#departure-time-patterns"><span class="header-section-number">3.5.3</span> Departure-Time Patterns</a></li>
+  <li><a href="#implications-for-mathematical-modeling" id="toc-implications-for-mathematical-modeling" class="nav-link" data-scroll-target="#implications-for-mathematical-modeling"><span class="header-section-number">3.5.4</span> Implications for Mathematical Modeling</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#methodology" id="toc-methodology" class="nav-link" data-scroll-target="#methodology"><span class="header-section-number">4</span> Mathematical Methodology</a>
+  <ul class="collapse">
+  <li><a href="#overview-of-the-modeling-approach" id="toc-overview-of-the-modeling-approach" class="nav-link" data-scroll-target="#overview-of-the-modeling-approach"><span class="header-section-number">4.1</span> Overview of the Modeling Approach</a></li>
+  <li><a href="#logistic-regression-predicting-flight-delays" id="toc-logistic-regression-predicting-flight-delays" class="nav-link" data-scroll-target="#logistic-regression-predicting-flight-delays"><span class="header-section-number">4.2</span> 1. Logistic Regression: Predicting Flight Delays</a>
+  <ul class="collapse">
+  <li><a href="#predictor-variables" id="toc-predictor-variables" class="nav-link" data-scroll-target="#predictor-variables"><span class="header-section-number">4.2.1</span> Predictor Variables</a></li>
+  <li><a href="#model-preparation" id="toc-model-preparation" class="nav-link" data-scroll-target="#model-preparation"><span class="header-section-number">4.2.2</span> Model Preparation</a></li>
+  <li><a href="#evaluation" id="toc-evaluation" class="nav-link" data-scroll-target="#evaluation"><span class="header-section-number">4.2.3</span> Evaluation</a></li>
+  </ul></li>
+  <li><a href="#linear-regression-estimating-delay-duration" id="toc-linear-regression-estimating-delay-duration" class="nav-link" data-scroll-target="#linear-regression-estimating-delay-duration"><span class="header-section-number">4.3</span> 2. Linear Regression: Estimating Delay Duration</a>
+  <ul class="collapse">
+  <li><a href="#response-variable-and-preparation" id="toc-response-variable-and-preparation" class="nav-link" data-scroll-target="#response-variable-and-preparation"><span class="header-section-number">4.3.1</span> Response Variable and Preparation</a></li>
+  <li><a href="#evaluation-1" id="toc-evaluation-1" class="nav-link" data-scroll-target="#evaluation-1"><span class="header-section-number">4.3.2</span> Evaluation</a></li>
+  </ul></li>
+  <li><a href="#monte-carlo-simulation-modeling-delay-uncertainty" id="toc-monte-carlo-simulation-modeling-delay-uncertainty" class="nav-link" data-scroll-target="#monte-carlo-simulation-modeling-delay-uncertainty"><span class="header-section-number">4.4</span> 3. Monte Carlo Simulation: Modeling Delay Uncertainty</a>
+  <ul class="collapse">
+  <li><a href="#simulation-procedure" id="toc-simulation-procedure" class="nav-link" data-scroll-target="#simulation-procedure"><span class="header-section-number">4.4.1</span> Simulation Procedure</a></li>
+  <li><a href="#sensitivity-analysis" id="toc-sensitivity-analysis" class="nav-link" data-scroll-target="#sensitivity-analysis"><span class="header-section-number">4.4.2</span> Sensitivity Analysis</a></li>
+  </ul></li>
+  <li><a href="#markov-chain-modeling-aircraft-delay-propagation" id="toc-markov-chain-modeling-aircraft-delay-propagation" class="nav-link" data-scroll-target="#markov-chain-modeling-aircraft-delay-propagation"><span class="header-section-number">4.5</span> 4. Markov Chain Modeling: Aircraft Delay Propagation</a>
+  <ul class="collapse">
+  <li><a href="#defining-the-delay-states" id="toc-defining-the-delay-states" class="nav-link" data-scroll-target="#defining-the-delay-states"><span class="header-section-number">4.5.1</span> Defining the Delay States</a></li>
+  <li><a href="#constructing-aircraft-transitions" id="toc-constructing-aircraft-transitions" class="nav-link" data-scroll-target="#constructing-aircraft-transitions"><span class="header-section-number">4.5.2</span> Constructing Aircraft Transitions</a></li>
+  <li><a href="#transition-probability-matrix" id="toc-transition-probability-matrix" class="nav-link" data-scroll-target="#transition-probability-matrix"><span class="header-section-number">4.5.3</span> Transition Probability Matrix</a></li>
+  <li><a href="#stationary-distribution" id="toc-stationary-distribution" class="nav-link" data-scroll-target="#stationary-distribution"><span class="header-section-number">4.5.4</span> Stationary Distribution</a></li>
+  </ul></li>
+  <li><a href="#methodology-summary" id="toc-methodology-summary" class="nav-link" data-scroll-target="#methodology-summary"><span class="header-section-number">4.6</span> Methodology Summary</a></li>
+  </ul></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results"><span class="header-section-number">5</span> Results &amp; Model Evaluation</a>
+  <ul class="collapse">
+  <li><a href="#overall-model-results" id="toc-overall-model-results" class="nav-link" data-scroll-target="#overall-model-results"><span class="header-section-number">5.1</span> Overall Model Results</a></li>
+  <li><a href="#logistic-regression-results" id="toc-logistic-regression-results" class="nav-link" data-scroll-target="#logistic-regression-results"><span class="header-section-number">5.2</span> Logistic Regression Results</a>
+  <ul class="collapse">
+  <li><a href="#roc-curve" id="toc-roc-curve" class="nav-link" data-scroll-target="#roc-curve"><span class="header-section-number">5.2.1</span> ROC Curve</a></li>
+  <li><a href="#confusion-matrix" id="toc-confusion-matrix" class="nav-link" data-scroll-target="#confusion-matrix"><span class="header-section-number">5.2.2</span> Confusion Matrix</a></li>
+  </ul></li>
+  <li><a href="#linear-regression-results" id="toc-linear-regression-results" class="nav-link" data-scroll-target="#linear-regression-results"><span class="header-section-number">5.3</span> Linear Regression Results</a></li>
+  <li><a href="#monte-carlo-simulation-results" id="toc-monte-carlo-simulation-results" class="nav-link" data-scroll-target="#monte-carlo-simulation-results"><span class="header-section-number">5.4</span> Monte Carlo Simulation Results</a></li>
+  <li><a href="#sensitivity-analysis-1" id="toc-sensitivity-analysis-1" class="nav-link" data-scroll-target="#sensitivity-analysis-1"><span class="header-section-number">5.5</span> Sensitivity Analysis</a></li>
+  <li><a href="#markov-chain-results" id="toc-markov-chain-results" class="nav-link" data-scroll-target="#markov-chain-results"><span class="header-section-number">5.6</span> Markov Chain Results</a>
+  <ul class="collapse">
+  <li><a href="#transition-probability-matrix-1" id="toc-transition-probability-matrix-1" class="nav-link" data-scroll-target="#transition-probability-matrix-1"><span class="header-section-number">5.6.1</span> Transition Probability Matrix</a></li>
+  <li><a href="#delay-propagation" id="toc-delay-propagation" class="nav-link" data-scroll-target="#delay-propagation"><span class="header-section-number">5.6.2</span> Delay Propagation</a></li>
+  </ul></li>
+  <li><a href="#overall-discussion" id="toc-overall-discussion" class="nav-link" data-scroll-target="#overall-discussion"><span class="header-section-number">5.7</span> Overall Discussion</a></li>
+  </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">6</span> Conclusion &amp; Future Improvements</a>
+  <ul class="collapse">
+  <li><a href="#conclusion-1" id="toc-conclusion-1" class="nav-link" data-scroll-target="#conclusion-1"><span class="header-section-number">6.1</span> Conclusion</a></li>
+  <li><a href="#future-improvements" id="toc-future-improvements" class="nav-link" data-scroll-target="#future-improvements"><span class="header-section-number">6.2</span> Future Improvements</a>
+  <ul class="collapse">
+  <li><a href="#incorporate-weather-data" id="toc-incorporate-weather-data" class="nav-link" data-scroll-target="#incorporate-weather-data"><span class="header-section-number">6.2.1</span> 1. Incorporate Weather Data</a></li>
+  <li><a href="#improve-predictive-model-performance" id="toc-improve-predictive-model-performance" class="nav-link" data-scroll-target="#improve-predictive-model-performance"><span class="header-section-number">6.2.2</span> 2. Improve Predictive Model Performance</a></li>
+  <li><a href="#expand-the-markov-chain-model" id="toc-expand-the-markov-chain-model" class="nav-link" data-scroll-target="#expand-the-markov-chain-model"><span class="header-section-number">6.2.3</span> 3. Expand the Markov Chain Model</a></li>
+  <li><a href="#develop-more-realistic-simulation-scenarios" id="toc-develop-more-realistic-simulation-scenarios" class="nav-link" data-scroll-target="#develop-more-realistic-simulation-scenarios"><span class="header-section-number">6.2.4</span> 4. Develop More Realistic Simulation Scenarios</a></li>
+  <li><a href="#explore-operational-and-financial-impacts" id="toc-explore-operational-and-financial-impacts" class="nav-link" data-scroll-target="#explore-operational-and-financial-impacts"><span class="header-section-number">6.2.5</span> 5. Explore Operational and Financial Impacts</a></li>
+  </ul></li>
+  <li><a href="#final-thoughts" id="toc-final-thoughts" class="nav-link" data-scroll-target="#final-thoughts"><span class="header-section-number">6.3</span> Final Thoughts</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">Airline Delay Modeling</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<p class="subtitle lead">A Mathematical Approach to Understanding and Predicting Flight Delays</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>David Lopez </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 31, 2025</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section class="hero-banner">
+  <div class="hero-content">
+    <div class="hero-label">DATA SCIENCE • MATHEMATICAL MODELING</div>
+    <h1>Understanding the Science Behind Airline Delays</h1>
+    <p>
+      Exploring historical flight data through statistical modeling,
+      predictive analytics, and Monte Carlo simulation.
+    </p>
+    <div class="hero-tags">
+      <span>Logistic Regression</span>
+      <span>Linear Regression</span>
+      <span>Monte Carlo Simulation</span>
+    </div>
+  </div>
+  <div class="hero-footer">
+    <span>RESEARCH PROJECT</span>
+    <span>2026</span>
+  </div>
+</section>
+<div class="dashboard-heading">
+  <span class="section-eyebrow">PROJECT AT A GLANCE</span>
+  <h2 class="anchored">Key Statistics</h2>
+  <p>A snapshot of the flight data and initial modeling results.</p>
+</div>
+
+<div class="stats-grid">
+
+  <div class="stat-card">
+    <div class="stat-label">CLEAN FLIGHT RECORDS</div>
+    <div class="stat-number">571,924</div>
+    <div class="stat-description">Historical observations analyzed</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">DELAY PROBABILITY</div>
+    <div class="stat-number">26.84%</div>
+    <div class="stat-description">Overall observed delay rate</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">LOGISTIC ROC AUC</div>
+    <div class="stat-number">0.6613</div>
+    <div class="stat-description">Classification model performance</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">AIRCRAFT TRANSITIONS</div>
+    <div class="stat-number">551,638</div>
+    <div class="stat-description">Valid consecutive flight records</div>
+  </div>
+
+</div>
+<section id="introduction" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
+<p>Airline delays represent a significant challenge for the aviation industry, affecting passengers, airline operations, airport efficiency, and overall transportation networks. Understanding the factors associated with flight delays is essential for improving operational planning and making more informed decisions.</p>
+<p>This project applies mathematical modeling, statistical analysis, and simulation techniques to investigate historical airline flight data. Using a dataset containing over half a million cleaned flight records, the analysis explores delay patterns, develops predictive models, and evaluates the uncertainty associated with airline operations.</p>
+<p>Several mathematical approaches are incorporated throughout the project, including logistic regression, linear regression, and Monte Carlo simulation. Together, these methods provide different perspectives on the probability of flight delays, the duration of delays, and the variability of airline operations.</p>
+</section>
+<section id="overview" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Project Overview</h1>
+<p>The primary goal of this project is to demonstrate how mathematical modeling can be applied to real-world airline operational data.</p>
+<p>The analysis focuses on five objectives:</p>
+<ol type="1">
+<li>Examine historical flight data and identify patterns in airline delays.</li>
+<li>Develop a logistic regression model to estimate the probability of a flight being delayed.</li>
+<li>Apply linear regression to estimate flight delay duration.</li>
+<li>Use Monte Carlo simulation to model the uncertainty in the number of delayed flights.</li>
+<li>Investigate aircraft transitions and how delays may carry over between consecutive flights.</li>
+</ol>
+</section>
+<section id="dataset" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Dataset &amp; Exploratory Analysis</h1>
+<section id="dataset-overview" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="dataset-overview"><span class="header-section-number">3.1</span> Dataset Overview</h2>
+<p>This project analyzes historical airline on-time performance data to investigate the factors associated with flight delays.</p>
+<p>After data cleaning and preprocessing, the final analytical dataset contained <strong>571,924 flight records</strong>. Each observation represents a flight and includes information used to examine delay patterns across airlines, origin airports, and departure times.</p>
+<p>The exploratory analysis focuses on three questions:</p>
+<ol type="1">
+<li>Do delay probabilities differ across airlines?</li>
+<li>Are certain origin airports associated with higher delay probabilities?</li>
+<li>Does departure time appear to influence the likelihood of a flight being delayed?</li>
+</ol>
+<p>These patterns help establish a foundation for the predictive and mathematical models developed later in the project.</p>
+</section>
+<section id="flight-delay-probability-by-airline" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="flight-delay-probability-by-airline"><span class="header-section-number">3.2</span> Flight Delay Probability by Airline</h2>
+<p>The first visualization compares the observed probability of flight delays across airlines.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/delay_probability_by_airline.png" class="img-fluid figure-img" style="width:90.0%"></p>
+<figcaption>Flight delay probability by airline</figcaption>
+</figure>
+</div>
+<p>This comparison helps identify differences in delay patterns between carriers. Airline-level differences may reflect variations in operational practices, scheduling, network structure, and other factors.</p>
+</section>
+<section id="flight-delay-probability-by-origin-airport" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="flight-delay-probability-by-origin-airport"><span class="header-section-number">3.3</span> Flight Delay Probability by Origin Airport</h2>
+<p>The second visualization examines delay probabilities across origin airports.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/delay_probability_by_origin.png" class="img-fluid figure-img" style="width:90.0%"></p>
+<figcaption>Flight delay probability by origin airport</figcaption>
+</figure>
+</div>
+<p>Airport-level comparisons provide another perspective on flight delays. Differences between airports may be associated with traffic volume, congestion, weather exposure, and operational conditions.</p>
+</section>
+<section id="flight-delay-probability-by-departure-time" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="flight-delay-probability-by-departure-time"><span class="header-section-number">3.4</span> Flight Delay Probability by Departure Time</h2>
+<p>The third visualization explores how delay probability varies throughout the day.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/delay_probability_by_time.png" class="img-fluid figure-img" style="width:90.0%"></p>
+<figcaption>Flight delay probability by departure time</figcaption>
+</figure>
+</div>
+<p>Departure time is important because delays can accumulate as aircraft and airport operations progress throughout the day. Examining these patterns helps determine whether time-related variables should be considered in the predictive models.</p>
+</section>
+<section id="key-statistical-findings" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="key-statistical-findings"><span class="header-section-number">3.5</span> Key Statistical Findings</h2>
+<p>The exploratory analysis reveals several differences in observed flight delay probabilities across airlines, origin airports, and departure times.</p>
+<section id="airline-level-differences" class="level3" data-number="3.5.1">
+<h3 data-number="3.5.1" class="anchored" data-anchor-id="airline-level-differences"><span class="header-section-number">3.5.1</span> Airline-Level Differences</h3>
+<p>Among the airlines included in the analysis, NK recorded the highest observed delay probability at approximately 35.21%, followed by OH at 35.02% and B6 at 34.86%. In comparison, UA recorded the lowest observed probability at approximately 20.88%.</p>
+<p>These differences suggest that airline-level characteristics may be associated with variations in delay patterns. However, additional modeling is necessary to account for other operational and environmental factors.</p>
+</section>
+<section id="airport-level-differences" class="level3" data-number="3.5.2">
+<h3 data-number="3.5.2" class="anchored" data-anchor-id="airport-level-differences"><span class="header-section-number">3.5.2</span> Airport-Level Differences</h3>
+<p>The origin airport analysis also reveals substantial variation in observed delay probabilities. MGM recorded the highest probability among the airports displayed, at approximately 44.55%.</p>
+<p>However, airport-level estimates should be interpreted alongside their corresponding sample sizes. Airports with fewer observations may produce less stable probability estimates. For example, MGM had only 101 recorded flights, whereas FLL had 8,681 observations and an observed delay probability of approximately 37.28%.</p>
+</section>
+<section id="departure-time-patterns" class="level3" data-number="3.5.3">
+<h3 data-number="3.5.3" class="anchored" data-anchor-id="departure-time-patterns"><span class="header-section-number">3.5.3</span> Departure-Time Patterns</h3>
+<p>Departure time demonstrated one of the clearest patterns in the exploratory analysis. Evening departures recorded the highest delay probability at approximately 36.43%, compared with 31.85% for afternoon departures, 18.30% for morning departures, and 10.98% for early-morning departures.</p>
+<p>The approximately 25.45 percentage-point difference between evening and early-morning departures suggests that flight delays may be associated with the progression of daily airline operations.</p>
+<p>One possible explanation is delay propagation, in which disruptions affecting earlier flights influence the schedules of subsequent flights throughout the day. This relationship motivates further investigation through predictive modeling and aircraft transition analysis.</p>
+</section>
+<section id="implications-for-mathematical-modeling" class="level3" data-number="3.5.4">
+<h3 data-number="3.5.4" class="anchored" data-anchor-id="implications-for-mathematical-modeling"><span class="header-section-number">3.5.4</span> Implications for Mathematical Modeling</h3>
+<p>These exploratory findings provide a foundation for the mathematical models developed in this project.</p>
+<p>Airline, origin airport, and departure-time characteristics provide potentially useful information for estimating flight delay probabilities. Additionally, the observed differences throughout the day motivate the investigation of aircraft-level delay propagation.</p>
+<p>The following sections use logistic regression, linear regression, Monte Carlo simulation, and Markov modeling to investigate these relationships further.</p>
+</section>
+</section>
+</section>
+<section id="methodology" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Mathematical Methodology</h1>
+<section id="overview-of-the-modeling-approach" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="overview-of-the-modeling-approach"><span class="header-section-number">4.1</span> Overview of the Modeling Approach</h2>
+<p>The project applies four mathematical and statistical techniques to investigate different aspects of airline delays. Each method addresses a separate component of the problem, allowing the analysis to examine delay occurrence, delay duration, overall delay uncertainty, and the relationship between consecutive aircraft operations.</p>
+<p>The four approaches are:</p>
+<ol type="1">
+<li><strong>Logistic Regression:</strong> Estimates the probability that a flight experiences a departure delay of at least 15 minutes.</li>
+<li><strong>Linear Regression:</strong> Estimates the duration of a flight’s departure delay in minutes.</li>
+<li><strong>Monte Carlo Simulation:</strong> Models the expected number of delayed flights across repeated simulated scenarios.</li>
+<li><strong>Markov Chain Modeling:</strong> Examines how delay states transition between consecutive flights operated by the same aircraft.</li>
+</ol>
+</section>
+<section id="logistic-regression-predicting-flight-delays" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="logistic-regression-predicting-flight-delays"><span class="header-section-number">4.2</span> 1. Logistic Regression: Predicting Flight Delays</h2>
+<p>Logistic regression is a classification technique used to estimate the probability of an event occurring. In this project, the objective is to determine whether a flight will experience a departure delay of 15 minutes or more.</p>
+<p>The response variable is <code>DEP_DEL15</code>, which indicates whether a flight meets the 15-minute delay threshold.</p>
+<p>The model estimates the probability of a delayed flight using the logistic function:</p>
+<p><span class="math display">\[
+P(Y=1\mid X)=\frac{1}{1+e^{-(\beta_0+\beta_1X_1+\cdots+\beta_kX_k)}}
+\]</span></p>
+<p>Where:</p>
+<ul>
+<li>(Y) represents the binary delay outcome.</li>
+<li>(X_1,,X_k) represent the explanatory variables.</li>
+<li>(_0) represents the intercept.</li>
+<li>(_1,,_k) represent the estimated coefficients.</li>
+<li>(P(Y=1X)) represents the probability of a flight being delayed.</li>
+</ul>
+<section id="predictor-variables" class="level3" data-number="4.2.1">
+<h3 data-number="4.2.1" class="anchored" data-anchor-id="predictor-variables"><span class="header-section-number">4.2.1</span> Predictor Variables</h3>
+<p>The model incorporates several operational and scheduling characteristics:</p>
+<ul>
+<li>Operating airline (<code>OP_CARRIER</code>)</li>
+<li>Origin airport (<code>ORIGIN</code>)</li>
+<li>Destination airport (<code>DEST</code>)</li>
+<li>Departure time bucket (<code>TIME_BUCKET</code>)</li>
+<li>Day of the week (<code>DAY_OF_WEEK</code>)</li>
+<li>Month (<code>MONTH</code>)</li>
+<li>Scheduled departure hour (<code>DEP_HOUR</code>)</li>
+</ul>
+<p>The airport variables were grouped using the most frequently represented airports to manage the number of categorical predictors.</p>
+</section>
+<section id="model-preparation" class="level3" data-number="4.2.2">
+<h3 data-number="4.2.2" class="anchored" data-anchor-id="model-preparation"><span class="header-section-number">4.2.2</span> Model Preparation</h3>
+<p>The dataset was divided into training and testing subsets using an 80/20 stratified split. Stratification preserved the approximate proportion of delayed and non-delayed flights in both subsets.</p>
+<p>Categorical variables were converted into numerical representations using one-hot encoding. Missing numerical values were handled through median imputation, and numerical features were standardized.</p>
+<p>A balanced logistic regression model was fitted using the training data to account for differences in the frequency of delayed and non-delayed observations.</p>
+</section>
+<section id="evaluation" class="level3" data-number="4.2.3">
+<h3 data-number="4.2.3" class="anchored" data-anchor-id="evaluation"><span class="header-section-number">4.2.3</span> Evaluation</h3>
+<p>The model was evaluated using classification accuracy and the Receiver Operating Characteristic Area Under the Curve (ROC AUC).</p>
+<p>Accuracy measures the proportion of correctly classified observations, while ROC AUC measures how effectively the model distinguishes between delayed and non-delayed flights across different classification thresholds.</p>
+</section>
+</section>
+<section id="linear-regression-estimating-delay-duration" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="linear-regression-estimating-delay-duration"><span class="header-section-number">4.3</span> 2. Linear Regression: Estimating Delay Duration</h2>
+<p>While logistic regression predicts whether a flight will be delayed, linear regression examines the magnitude of the departure delay.</p>
+<p>The objective is to estimate the number of minutes a flight is delayed based on its operational and scheduling characteristics.</p>
+<p>The linear regression model is expressed as:</p>
+<p><span class="math display">\[
+\hat{Y}=\beta_0+\beta_1X_1+\beta_2X_2+\cdots+\beta_kX_k
+\]</span></p>
+<p>Where:</p>
+<ul>
+<li>() represents the predicted departure delay in minutes.</li>
+<li>(X_1,,X_k) represent the explanatory variables.</li>
+<li>(_0) represents the intercept.</li>
+<li>(_1,,_k) represent the estimated coefficients.</li>
+</ul>
+<section id="response-variable-and-preparation" class="level3" data-number="4.3.1">
+<h3 data-number="4.3.1" class="anchored" data-anchor-id="response-variable-and-preparation"><span class="header-section-number">4.3.1</span> Response Variable and Preparation</h3>
+<p>The response variable is <code>DEP_DELAY</code>, representing departure delay in minutes.</p>
+<p>For this model, negative departure delays were set to zero because the analysis focuses on nonnegative delay duration. Extreme values were capped at the 99th percentile to reduce the influence of unusually large delays.</p>
+<p>The same general predictor variables and preprocessing approach used in logistic regression were applied. The data was divided into training and testing subsets using an 80/20 split.</p>
+</section>
+<section id="evaluation-1" class="level3" data-number="4.3.2">
+<h3 data-number="4.3.2" class="anchored" data-anchor-id="evaluation-1"><span class="header-section-number">4.3.2</span> Evaluation</h3>
+<p>The model was evaluated using three regression metrics:</p>
+<ul>
+<li><strong>Mean Absolute Error (MAE):</strong> Measures the average absolute difference between actual and predicted delay durations.</li>
+<li><strong>Root Mean Squared Error (RMSE):</strong> Measures prediction error while assigning greater weight to larger errors.</li>
+<li><strong>R-squared:</strong> Measures the proportion of variation in the response variable explained by the model.</li>
+</ul>
+<p>These metrics help evaluate how accurately the model estimates departure delay duration.</p>
+</section>
+</section>
+<section id="monte-carlo-simulation-modeling-delay-uncertainty" class="level2" data-number="4.4">
+<h2 data-number="4.4" class="anchored" data-anchor-id="monte-carlo-simulation-modeling-delay-uncertainty"><span class="header-section-number">4.4</span> 3. Monte Carlo Simulation: Modeling Delay Uncertainty</h2>
+<p>Monte Carlo simulation is a computational technique that uses repeated random sampling to examine the possible outcomes of a process.</p>
+<p>In this project, the simulation estimates the number of delayed flights within a group of 10,000 flights using the historical probability of delay.</p>
+<p>The observed historical delay probability was approximately 0.268377, or 26.84%.</p>
+<p>The number of delayed flights in each simulation follows a binomial probability distribution:</p>
+<p><span class="math display">\[
+X\sim\operatorname{Binomial}(n,p)
+\]</span></p>
+<p>Where:</p>
+<ul>
+<li>(X) represents the number of delayed flights.</li>
+<li>(n=10,000) represents the total number of simulated flights.</li>
+<li>(p=0.268377) represents the historical probability of a flight being delayed.</li>
+</ul>
+<section id="simulation-procedure" class="level3" data-number="4.4.1">
+<h3 data-number="4.4.1" class="anchored" data-anchor-id="simulation-procedure"><span class="header-section-number">4.4.1</span> Simulation Procedure</h3>
+<p>The simulation was conducted using the following process:</p>
+<ol type="1">
+<li>Set the number of flights to 10,000.</li>
+<li>Use the historical delay probability of 0.268377.</li>
+<li>Generate 10,000 Bernoulli outcomes for each simulation run.</li>
+<li>Repeat the process 2,000 times.</li>
+<li>Record the number of delayed flights in each run.</li>
+<li>Calculate the mean and the 2.5th and 97.5th percentiles of the simulated outcomes.</li>
+</ol>
+<p>A random seed of 42 was used to make the simulation reproducible.</p>
+</section>
+<section id="sensitivity-analysis" class="level3" data-number="4.4.2">
+<h3 data-number="4.4.2" class="anchored" data-anchor-id="sensitivity-analysis"><span class="header-section-number">4.4.2</span> Sensitivity Analysis</h3>
+<p>A sensitivity analysis was also conducted to examine how changes in the assumed delay probability affect the expected number of delayed flights.</p>
+<p>The simulation tested probabilities that were 5 and 10 percentage points below and above the historical baseline.</p>
+<p>This analysis helps evaluate how the expected number of delayed flights changes under different assumptions about overall delay conditions.</p>
+</section>
+</section>
+<section id="markov-chain-modeling-aircraft-delay-propagation" class="level2" data-number="4.5">
+<h2 data-number="4.5" class="anchored" data-anchor-id="markov-chain-modeling-aircraft-delay-propagation"><span class="header-section-number">4.5</span> 4. Markov Chain Modeling: Aircraft Delay Propagation</h2>
+<p>A Markov chain is a mathematical model used to describe transitions between states over time. It is particularly useful when the current state of a process is used to estimate the probability of its next state.</p>
+<p>In this project, Markov modeling is used to investigate whether the delay status of one flight is associated with the delay status of the next flight operated by the same aircraft.</p>
+<section id="defining-the-delay-states" class="level3" data-number="4.5.1">
+<h3 data-number="4.5.1" class="anchored" data-anchor-id="defining-the-delay-states"><span class="header-section-number">4.5.1</span> Defining the Delay States</h3>
+<p>Each flight is assigned to one of three operational states based on its departure delay:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>State</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ON_TIME</td>
+<td>Departure delay of 0 minutes or less</td>
+</tr>
+<tr class="even">
+<td>MINOR</td>
+<td>Departure delay greater than 0 and up to 30 minutes</td>
+</tr>
+<tr class="odd">
+<td>MAJOR</td>
+<td>Departure delay greater than 30 minutes</td>
+</tr>
+</tbody>
+</table>
+<p>These categories allow the analysis to distinguish between flights that operate on time, experience smaller delays, or experience more substantial delays.</p>
+</section>
+<section id="constructing-aircraft-transitions" class="level3" data-number="4.5.2">
+<h3 data-number="4.5.2" class="anchored" data-anchor-id="constructing-aircraft-transitions"><span class="header-section-number">4.5.2</span> Constructing Aircraft Transitions</h3>
+<p>Flights are grouped by aircraft identification number (<code>TAIL_NUM</code>) and arranged chronologically.</p>
+<p>A transition is recorded when two consecutive flights are operated by the same aircraft and the next flight occurs within 24 hours.</p>
+<p>This process produced 551,638 valid aircraft transitions.</p>
+<p>Each transition represents a movement from one departure-delay state to another.</p>
+</section>
+<section id="transition-probability-matrix" class="level3" data-number="4.5.3">
+<h3 data-number="4.5.3" class="anchored" data-anchor-id="transition-probability-matrix"><span class="header-section-number">4.5.3</span> Transition Probability Matrix</h3>
+<p>The transition probabilities are organized into a matrix:</p>
+<p><span class="math display">\[
+P=
+\begin{bmatrix}
+P_{11}&amp;P_{12}&amp;P_{13}\\
+P_{21}&amp;P_{22}&amp;P_{23}\\
+P_{31}&amp;P_{32}&amp;P_{33}
+\end{bmatrix}
+\]</span></p>
+<p>Each entry represents the probability of moving from one delay state to another.</p>
+<p>For example, the probability of transitioning from ON_TIME to MAJOR measures how frequently an aircraft’s next observed flight experiences a major delay after its previous flight operated on time.</p>
+<p>The transition probabilities are calculated by dividing each transition count by the total number of transitions originating from the corresponding state.</p>
+</section>
+<section id="stationary-distribution" class="level3" data-number="4.5.4">
+<h3 data-number="4.5.4" class="anchored" data-anchor-id="stationary-distribution"><span class="header-section-number">4.5.4</span> Stationary Distribution</h3>
+<p>The stationary distribution describes the long-run proportions of time the Markov chain is expected to spend in each state, assuming the transition probabilities remain stable and the chain satisfies the necessary conditions.</p>
+<p>It is represented by:</p>
+<p><span class="math display">\[
+\pi P=\pi
+\]</span></p>
+<p>Where () is the stationary probability vector and (P) is the transition probability matrix.</p>
+<p>The stationary distribution provides an additional perspective on the long-run behavior of aircraft delay states.</p>
+</section>
+</section>
+<section id="methodology-summary" class="level2" data-number="4.6">
+<h2 data-number="4.6" class="anchored" data-anchor-id="methodology-summary"><span class="header-section-number">4.6</span> Methodology Summary</h2>
+<p>Together, these four techniques provide complementary perspectives on airline delays.</p>
+<p>Logistic regression investigates the probability of a delay occurring, while linear regression estimates its duration. Monte Carlo simulation examines the uncertainty surrounding the total number of delayed flights, and Markov chain modeling investigates how delay conditions transition between consecutive flights operated by the same aircraft.</p>
+<p>Combining these methods allows the project to examine airline delays as both an individual flight prediction problem and a broader operational process.</p>
+</section>
+</section>
+<section id="results" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Results &amp; Model Evaluation</h1>
+<p>This section evaluates the performance of the statistical models and simulations developed to examine airline delays. The analysis includes logistic regression, linear regression, Monte Carlo simulation, sensitivity analysis, and a Markov chain model. Each approach examines a different aspect of airline delays, from predicting whether a flight will be delayed to understanding how delays may persist across consecutive flights.</p>
+<section id="overall-model-results" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="overall-model-results"><span class="header-section-number">5.1</span> Overall Model Results</h2>
+<p>The dataset contained 571,924 clean flight records, with an overall departure delay probability of approximately 26.84%. The following table summarizes the primary results obtained from the modeling process.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Metric</th>
+<th style="text-align: right;">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Clean flight records</td>
+<td style="text-align: right;">571,924</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Overall delay probability</td>
+<td style="text-align: right;">26.84%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Logistic regression accuracy</td>
+<td style="text-align: right;">61.03%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Logistic regression ROC AUC</td>
+<td style="text-align: right;">0.6613</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Linear regression RMSE</td>
+<td style="text-align: right;">41.89 minutes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Linear regression MAE</td>
+<td style="text-align: right;">24.66 minutes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Linear regression R-squared</td>
+<td style="text-align: right;">0.0480</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Valid aircraft transitions</td>
+<td style="text-align: right;">551,638</td>
+</tr>
+</tbody>
+</table>
+<p>These results provide an overview of the dataset and the performance of each modeling approach. The logistic regression model demonstrated moderate classification ability, while the linear regression model had limited explanatory power. The simulation and Markov chain models provided additional insight into expected delays and delay persistence.</p>
+</section>
+<section id="logistic-regression-results" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="logistic-regression-results"><span class="header-section-number">5.2</span> Logistic Regression Results</h2>
+<p>The logistic regression model was developed to predict whether a flight would experience a departure delay of at least 15 minutes. The model achieved an accuracy of 61.03% and a ROC AUC score of 0.6613.</p>
+<p>The confusion matrix provides additional information about the model’s classification performance.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Actual Outcome</th>
+<th style="text-align: right;">Predicted On Time</th>
+<th style="text-align: right;">Predicted Delayed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">On Time</td>
+<td style="text-align: right;">8,808</td>
+<td style="text-align: right;">5,850</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Delayed</td>
+<td style="text-align: right;">1,945</td>
+<td style="text-align: right;">3,397</td>
+</tr>
+</tbody>
+</table>
+<p>The model correctly classified 8,808 on-time flights and 3,397 delayed flights. However, it incorrectly classified 5,850 on-time flights as delayed and failed to identify 1,945 flights that actually experienced delays.</p>
+<p>The model identified approximately 63.55% of actual delayed flights, but its predictions also included a relatively large number of false alarms. This indicates that the model can identify some delay patterns, although its ability to make accurate individual predictions remains limited.</p>
+<section id="roc-curve" class="level3" data-number="5.2.1">
+<h3 data-number="5.2.1" class="anchored" data-anchor-id="roc-curve"><span class="header-section-number">5.2.1</span> ROC Curve</h3>
+<p>The ROC curve evaluates the model’s ability to distinguish between on-time and delayed flights across different classification thresholds. The resulting ROC AUC of 0.6613 indicates that the model performs better than random classification, but there is room for improvement.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/roc_curve.png" class="img-fluid figure-img" style="width:85.0%"></p>
+<figcaption>ROC Curve for Logistic Regression</figcaption>
+</figure>
+</div>
+</section>
+<section id="confusion-matrix" class="level3" data-number="5.2.2">
+<h3 data-number="5.2.2" class="anchored" data-anchor-id="confusion-matrix"><span class="header-section-number">5.2.2</span> Confusion Matrix</h3>
+<p>The confusion matrix illustrates the relationship between the actual flight outcomes and the model’s predictions.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/confusion_matrix.png" class="img-fluid figure-img" style="width:75.0%"></p>
+<figcaption>Logistic Regression Confusion Matrix</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="linear-regression-results" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="linear-regression-results"><span class="header-section-number">5.3</span> Linear Regression Results</h2>
+<p>Linear regression was used to estimate departure delay duration in minutes. Unlike logistic regression, which predicts a binary outcome, this model attempts to estimate the numerical length of a delay.</p>
+<p>The model produced the following results:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Evaluation Metric</th>
+<th style="text-align: right;">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Root Mean Squared Error (RMSE)</td>
+<td style="text-align: right;">41.89 minutes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mean Absolute Error (MAE)</td>
+<td style="text-align: right;">24.66 minutes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">R-squared</td>
+<td style="text-align: right;">0.0480</td>
+</tr>
+</tbody>
+</table>
+<p>The MAE indicates that the model’s predictions differed from actual departure delays by approximately 24.66 minutes on average. The RMSE of 41.89 minutes indicates that larger prediction errors also affected the model’s performance.</p>
+<p>The R-squared value of 0.0480 means that the model explained approximately 4.8% of the variation in departure delay duration. This suggests that the selected predictors were not sufficient to explain much of the variation in delay length.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/linear_actual_vs_predicted.png" class="img-fluid figure-img" style="width:85.0%"></p>
+<figcaption>Linear Regression Actual vs.&nbsp;Predicted Departure Delays</figcaption>
+</figure>
+</div>
+<p>Overall, linear regression was less effective at estimating the exact duration of departure delays than the logistic model was at classifying delay outcomes. Additional variables, such as weather conditions, airport congestion, and operational disruptions, could potentially improve its performance.</p>
+</section>
+<section id="monte-carlo-simulation-results" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="monte-carlo-simulation-results"><span class="header-section-number">5.4</span> Monte Carlo Simulation Results</h2>
+<p>The Monte Carlo simulation was used to estimate the number of delayed flights within a group of 10,000 flights. The historical delay probability of 26.84% was used as the input probability.</p>
+<p>The simulation was performed 2,000 times, with each run representing 10,000 flights.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Simulation Metric</th>
+<th style="text-align: right;">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Historical delay probability</td>
+<td style="text-align: right;">26.84%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Flights per simulation</td>
+<td style="text-align: right;">10,000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Number of simulation runs</td>
+<td style="text-align: right;">2,000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Average delayed flights</td>
+<td style="text-align: right;">2,684.86</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Lower 95th percentile</td>
+<td style="text-align: right;">2,599</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Upper 95th percentile</td>
+<td style="text-align: right;">2,774.05</td>
+</tr>
+</tbody>
+</table>
+<p>Based on the historical probability, the theoretical expected number of delayed flights is approximately 2,683.77 out of 10,000. The simulated average of 2,684.86 is very close to this expected value.</p>
+<p>The distribution below illustrates the variation in the number of delayed flights across the simulation runs.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/monte_carlo_distribution.png" class="img-fluid figure-img" style="width:85.0%"></p>
+<figcaption>Monte Carlo Distribution of Delayed Flights</figcaption>
+</figure>
+</div>
+<p>The results demonstrate how probability distributions can be used to estimate potential operational outcomes. However, this simulation uses the historical delay probability as an input. Therefore, it demonstrates the behavior of the assumed probability model rather than independently validating the historical delay rate against an external FAA estimate.</p>
+</section>
+<section id="sensitivity-analysis-1" class="level2" data-number="5.5">
+<h2 data-number="5.5" class="anchored" data-anchor-id="sensitivity-analysis-1"><span class="header-section-number">5.5</span> Sensitivity Analysis</h2>
+<p>Sensitivity analysis was performed to evaluate how changes in the assumed delay probability affect the expected number of delayed flights. Five probability scenarios were examined, ranging from approximately 16.84% to 36.84%.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Assumed Delay Probability</th>
+<th style="text-align: right;">Average Delayed Flights</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">16.84%</td>
+<td style="text-align: right;">1,684.60</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">21.84%</td>
+<td style="text-align: right;">2,184.19</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">26.84%</td>
+<td style="text-align: right;">2,683.42</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">31.84%</td>
+<td style="text-align: right;">3,182.65</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">36.84%</td>
+<td style="text-align: right;">3,684.28</td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/sensitivity_analysis.png" class="img-fluid figure-img" style="width:85.0%"></p>
+<figcaption>Monte Carlo Sensitivity Analysis</figcaption>
+</figure>
+</div>
+<p>The results show a clear relationship between the assumed delay probability and the expected number of delayed flights. As the probability increases, the average number of delayed flights also increases.</p>
+<p>For example, increasing the assumed delay probability from approximately 26.84% to 36.84% raises the expected number of delayed flights by approximately 1,000 flights per 10,000 simulated flights.</p>
+<p>This analysis demonstrates how changes in the underlying delay rate can affect operational planning and expectations.</p>
+</section>
+<section id="markov-chain-results" class="level2" data-number="5.6">
+<h2 data-number="5.6" class="anchored" data-anchor-id="markov-chain-results"><span class="header-section-number">5.6</span> Markov Chain Results</h2>
+<p>The Markov chain model examined whether the delay status of one flight could provide information about the delay status of the next flight operated by the same aircraft.</p>
+<p>Flights were grouped by aircraft tail number and arranged chronologically. Consecutive flights within the selected 24-hour window were used to construct the transition matrix.</p>
+<p>Three delay states were defined:</p>
+<ul>
+<li><strong>ON_TIME:</strong> Departure delay of zero minutes or less.</li>
+<li><strong>MINOR:</strong> Departure delay greater than zero and up to 30 minutes.</li>
+<li><strong>MAJOR:</strong> Departure delay greater than 30 minutes.</li>
+</ul>
+<p>A total of 551,638 valid aircraft transitions were identified.</p>
+<section id="transition-probability-matrix-1" class="level3" data-number="5.6.1">
+<h3 data-number="5.6.1" class="anchored" data-anchor-id="transition-probability-matrix-1"><span class="header-section-number">5.6.1</span> Transition Probability Matrix</h3>
+<p>Each row represents the previous flight’s delay state, while each column represents the probability of the next flight entering a particular state.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Previous Flight</th>
+<th style="text-align: right;">Next: ON_TIME</th>
+<th style="text-align: right;">Next: MINOR</th>
+<th style="text-align: right;">Next: MAJOR</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ON_TIME</td>
+<td style="text-align: right;">67.94%</td>
+<td style="text-align: right;">23.55%</td>
+<td style="text-align: right;">8.51%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MINOR</td>
+<td style="text-align: right;">46.12%</td>
+<td style="text-align: right;">39.54%</td>
+<td style="text-align: right;">14.34%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MAJOR</td>
+<td style="text-align: right;">27.46%</td>
+<td style="text-align: right;">21.44%</td>
+<td style="text-align: right;">51.10%</td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/markov_transition_heatmap.png" class="img-fluid figure-img" style="width:80.0%"></p>
+<figcaption>Markov Chain Transition Probability Heatmap</figcaption>
+</figure>
+</div>
+<p>One of the most important findings is the probability of a major delay following another major delay. The model estimates this probability at approximately 51.10%.</p>
+<p>In comparison, when the previous flight was on time, the probability that the next flight experienced a major delay was approximately 8.51%.</p>
+<p>The results suggest that delays may persist across consecutive flights operated by the same aircraft. This pattern may reflect operational challenges such as aircraft turnaround time, scheduling constraints, and accumulated delays.</p>
+<p>However, these probabilities represent observed relationships rather than proof that one flight’s delay directly causes the next flight to be delayed.</p>
+</section>
+<section id="delay-propagation" class="level3" data-number="5.6.2">
+<h3 data-number="5.6.2" class="anchored" data-anchor-id="delay-propagation"><span class="header-section-number">5.6.2</span> Delay Propagation</h3>
+<p>Three transitions were examined to highlight the potential persistence of major delays:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Transition</th>
+<th style="text-align: right;">Probability</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ON_TIME to MAJOR</td>
+<td style="text-align: right;">8.51%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MINOR to MAJOR</td>
+<td style="text-align: right;">14.34%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MAJOR to MAJOR</td>
+<td style="text-align: right;">51.10%</td>
+</tr>
+</tbody>
+</table>
+<p>The probability of a major delay is substantially higher when the previous flight also experienced a major delay. This finding highlights the importance of considering aircraft scheduling and previous flight performance when evaluating airline delays.</p>
+</section>
+</section>
+<section id="overall-discussion" class="level2" data-number="5.7">
+<h2 data-number="5.7" class="anchored" data-anchor-id="overall-discussion"><span class="header-section-number">5.7</span> Overall Discussion</h2>
+<p>The results demonstrate that airline delays can be examined from several mathematical perspectives.</p>
+<p>Logistic regression provided a moderate ability to classify delayed flights, but the confusion matrix showed that many predictions were incorrect. Linear regression had limited explanatory power, suggesting that the available predictors did not capture many of the factors influencing delay duration.</p>
+<p>The Monte Carlo simulation demonstrated how historical delay probabilities can be used to estimate the number of delayed flights under different scenarios. The sensitivity analysis further showed how changes in the assumed delay rate influence expected operational outcomes.</p>
+<p>Finally, the Markov chain model identified a noticeable relationship between consecutive flights operated by the same aircraft. In particular, a major delay was followed by another major delay in approximately 51.10% of the observed transitions.</p>
+<p>These findings also have limitations. The regression models are restricted by the variables available in the dataset, and the simulation assumes a fixed delay probability within each scenario. The Markov chain relies on a first-order transition assumption and only considers the observed aircraft sequences included in the analysis. Consequently, the results should be interpreted as statistical patterns rather than definitive explanations of the causes of airline delays.</p>
+<p>Taken together, the models provide complementary perspectives on airline delay behavior and demonstrate how mathematical modeling can support the analysis of airline operations.</p>
+</section>
+</section>
+<section id="conclusion" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Conclusion &amp; Future Improvements</h1>
+<section id="conclusion-1" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="conclusion-1"><span class="header-section-number">6.1</span> Conclusion</h2>
+<p>This project examined airline departure delays through several mathematical and statistical modeling approaches. Using a dataset containing 571,924 clean flight records, the analysis explored delay patterns, developed predictive models, simulated potential delay scenarios, and investigated how delays may carry over between consecutive flights operated by the same aircraft.</p>
+<p>The exploratory analysis identified differences in delay probabilities across airlines, airports, and departure times. These patterns demonstrated that departure delays are not distributed uniformly across the airline industry. Certain airlines, airports, and departure periods experienced higher observed delay probabilities than others.</p>
+<p>The regression models provided different perspectives on predicting flight delays. Logistic regression achieved an accuracy of 61.03% and a ROC AUC of 0.6613, demonstrating moderate ability to distinguish between delayed and on-time flights. Linear regression, however, explained only approximately 4.8% of the variation in departure delay duration. These results suggest that predicting whether a flight will be delayed may be more practical with the selected variables than accurately estimating the length of that delay.</p>
+<p>The Monte Carlo simulation demonstrated how historical delay probabilities can be used to estimate potential operational outcomes. Across 2,000 simulations of 10,000 flights, the average number of delayed flights was approximately 2,685. The sensitivity analysis further illustrated how changes in the assumed delay probability can substantially affect the expected number of delayed flights.</p>
+<p>One of the most notable findings came from the Markov chain model. The analysis found that a flight following a major-delay flight had a 51.10% probability of also experiencing a major delay. This suggests that delays may persist across consecutive flights operated by the same aircraft, highlighting the importance of aircraft scheduling and operational planning.</p>
+<p>Overall, this project demonstrates how mathematical modeling can be applied to a real-world transportation problem. By combining exploratory data analysis, regression, probability distributions, simulation, and Markov chains, the project provides multiple ways to understand airline delay behavior. Although the models have limitations, their results offer useful insight into patterns that could support more informed airline operational decisions.</p>
+</section>
+<section id="future-improvements" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="future-improvements"><span class="header-section-number">6.2</span> Future Improvements</h2>
+<p>Although the models provided useful findings, several improvements could strengthen the analysis and increase its practical value.</p>
+<section id="incorporate-weather-data" class="level3" data-number="6.2.1">
+<h3 data-number="6.2.1" class="anchored" data-anchor-id="incorporate-weather-data"><span class="header-section-number">6.2.1</span> 1. Incorporate Weather Data</h3>
+<p>Weather conditions can have a significant relationship with airline delays. Future versions of this project could incorporate historical weather variables such as precipitation, snowfall, wind speed, visibility, and temperature. These variables could help explain delay patterns that are not captured by the current dataset.</p>
+</section>
+<section id="improve-predictive-model-performance" class="level3" data-number="6.2.2">
+<h3 data-number="6.2.2" class="anchored" data-anchor-id="improve-predictive-model-performance"><span class="header-section-number">6.2.2</span> 2. Improve Predictive Model Performance</h3>
+<p>The regression models could be expanded by testing additional machine learning algorithms, including Random Forest, Gradient Boosting, and XGBoost. These approaches may capture nonlinear relationships and interactions between variables that traditional regression models cannot fully represent.</p>
+<p>Additional feature engineering could also improve predictions by incorporating scheduled departure time, route characteristics, airport congestion, and historical delay patterns.</p>
+</section>
+<section id="expand-the-markov-chain-model" class="level3" data-number="6.2.3">
+<h3 data-number="6.2.3" class="anchored" data-anchor-id="expand-the-markov-chain-model"><span class="header-section-number">6.2.3</span> 3. Expand the Markov Chain Model</h3>
+<p>The Markov chain analysis could be improved by incorporating additional operational states and examining longer sequences of aircraft movements. Future work could also compare transition probabilities across airlines, airports, and different times of the day.</p>
+<p>This would provide a better understanding of whether delay persistence varies across different operational environments.</p>
+</section>
+<section id="develop-more-realistic-simulation-scenarios" class="level3" data-number="6.2.4">
+<h3 data-number="6.2.4" class="anchored" data-anchor-id="develop-more-realistic-simulation-scenarios"><span class="header-section-number">6.2.4</span> 4. Develop More Realistic Simulation Scenarios</h3>
+<p>The current Monte Carlo simulation assumes a fixed delay probability within each scenario. Future simulations could use different probabilities based on airline, airport, departure time, and weather conditions.</p>
+<p>This would allow the simulation to represent more realistic operating conditions rather than assuming that every flight has the same probability of being delayed.</p>
+</section>
+<section id="explore-operational-and-financial-impacts" class="level3" data-number="6.2.5">
+<h3 data-number="6.2.5" class="anchored" data-anchor-id="explore-operational-and-financial-impacts"><span class="header-section-number">6.2.5</span> 5. Explore Operational and Financial Impacts</h3>
+<p>Another opportunity would be to connect flight delays to their potential operational and financial consequences. Future analysis could estimate the effects of delays on aircraft utilization, missed connections, staffing, fuel consumption, and airline operating costs.</p>
+<p>These additions could help translate statistical findings into practical information for airline management and operational planning.</p>
+</section>
+</section>
+<section id="final-thoughts" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="final-thoughts"><span class="header-section-number">6.3</span> Final Thoughts</h2>
+<p>Airline delays are influenced by multiple interconnected factors, making them a challenging problem to predict and manage. This project demonstrates that combining different mathematical approaches can provide a broader understanding of the problem than relying on a single model.</p>
+<p>The findings highlight the value of data-driven analysis in identifying patterns, evaluating uncertainty, and understanding how operational disruptions may develop. With additional data and more advanced modeling techniques, this work could be expanded into a more comprehensive framework for analyzing and anticipating airline delays.</p>
+
+
+<!-- -->
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+  const viewSource = window.document.getElementById('quarto-view-source') ||
+                     window.document.getElementById('quarto-code-tools-source');
+  if (viewSource) {
+    const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+    viewSource.addEventListener("click", function(e) {
+      if (sourceUrl) {
+        // rstudio viewer pane
+        if (/\bcapabilities=\b/.test(window.location)) {
+          window.open(sourceUrl);
+        } else {
+          window.location.href = sourceUrl;
+        }
+      } else {
+        const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+        modal.show();
+      }
+      return false;
+    });
+  }
+  function toggleCodeHandler(show) {
+    return function(e) {
+      const detailsSrc = window.document.querySelectorAll(".cell > details > .sourceCode");
+      for (let i=0; i<detailsSrc.length; i++) {
+        const details = detailsSrc[i].parentElement;
+        if (show) {
+          details.open = true;
+        } else {
+          details.removeAttribute("open");
+        }
+      }
+      const cellCodeDivs = window.document.querySelectorAll(".cell > .sourceCode");
+      const fromCls = show ? "hidden" : "unhidden";
+      const toCls = show ? "unhidden" : "hidden";
+      for (let i=0; i<cellCodeDivs.length; i++) {
+        const codeDiv = cellCodeDivs[i];
+        if (codeDiv.classList.contains(fromCls)) {
+          codeDiv.classList.remove(fromCls);
+          codeDiv.classList.add(toCls);
+        } 
+      }
+      return false;
+    }
+  }
+  const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+  if (hideAllCode) {
+    hideAllCode.addEventListener("click", toggleCodeHandler(false));
+  }
+  const showAllCode = window.document.getElementById("quarto-show-all-code");
+  if (showAllCode) {
+    showAllCode.addEventListener("click", toggleCodeHandler(true));
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Airline Delay Modeling"</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "A Mathematical Approach to Understanding and Predicting Flight Delays"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "David Lopez"</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> "2026"</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="an">title-block-banner:</span><span class="co"> false</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-depth: 3</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co">    code-summary: "Show Python Code"</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co">    code-tools: true</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co">    number-sections: true</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co">    smooth-scroll: true</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="co">    theme: cosmo</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="co">    css: styles.css</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;section class="hero-banner"&gt;</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;div class="hero-content"&gt;</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="hero-label"&gt;DATA SCIENCE • MATHEMATICAL MODELING&lt;/div&gt;</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;h1&gt;Understanding the Science Behind Airline Delays&lt;/h1&gt;</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;p&gt;</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="in">      Exploring historical flight data through statistical modeling,</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="in">      predictive analytics, and Monte Carlo simulation.</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;/p&gt;</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="hero-tags"&gt;</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="in">      &lt;span&gt;Logistic Regression&lt;/span&gt;</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="in">      &lt;span&gt;Linear Regression&lt;/span&gt;</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="in">      &lt;span&gt;Monte Carlo Simulation&lt;/span&gt;</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;/div&gt;</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;/div&gt;</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;div class="hero-footer"&gt;</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;span&gt;RESEARCH PROJECT&lt;/span&gt;</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;span&gt;2026&lt;/span&gt;</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;/div&gt;</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/section&gt;</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;div class="dashboard-heading"&gt;</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;span class="section-eyebrow"&gt;PROJECT AT A GLANCE&lt;/span&gt;</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;h2&gt;Key Statistics&lt;/h2&gt;</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;p&gt;A snapshot of the flight data and initial modeling results.&lt;/p&gt;</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/div&gt;</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;div class="stats-grid"&gt;</span></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;div class="stat-card"&gt;</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-label"&gt;CLEAN FLIGHT RECORDS&lt;/div&gt;</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-number"&gt;571,924&lt;/div&gt;</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-description"&gt;Historical observations analyzed&lt;/div&gt;</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;/div&gt;</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;div class="stat-card"&gt;</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-label"&gt;DELAY PROBABILITY&lt;/div&gt;</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-number"&gt;26.84%&lt;/div&gt;</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-description"&gt;Overall observed delay rate&lt;/div&gt;</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;/div&gt;</span></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;div class="stat-card"&gt;</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-label"&gt;LOGISTIC ROC AUC&lt;/div&gt;</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-number"&gt;0.6613&lt;/div&gt;</span></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-description"&gt;Classification model performance&lt;/div&gt;</span></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;/div&gt;</span></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;div class="stat-card"&gt;</span></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-label"&gt;AIRCRAFT TRANSITIONS&lt;/div&gt;</span></span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-number"&gt;551,638&lt;/div&gt;</span></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="in">    &lt;div class="stat-description"&gt;Valid consecutive flight records&lt;/div&gt;</span></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;/div&gt;</span></span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/div&gt;</span></span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a><span class="fu"># Introduction {#introduction}</span></span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a>Airline delays represent a significant challenge for the aviation industry, affecting passengers, airline operations, airport efficiency, and overall transportation networks. Understanding the factors associated with flight delays is essential for improving operational planning and making more informed decisions.</span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>This project applies mathematical modeling, statistical analysis, and simulation techniques to investigate historical airline flight data. Using a dataset containing over half a million cleaned flight records, the analysis explores delay patterns, develops predictive models, and evaluates the uncertainty associated with airline operations.</span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a>Several mathematical approaches are incorporated throughout the project, including logistic regression, linear regression, and Monte Carlo simulation. Together, these methods provide different perspectives on the probability of flight delays, the duration of delays, and the variability of airline operations.</span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a><span class="fu"># Project Overview {#overview}</span></span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a>The primary goal of this project is to demonstrate how mathematical modeling can be applied to real-world airline operational data.</span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a>The analysis focuses on five objectives:</span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Examine historical flight data and identify patterns in airline delays.</span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Develop a logistic regression model to estimate the probability of a flight being delayed.</span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Apply linear regression to estimate flight delay duration.</span>
+<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Use Monte Carlo simulation to model the uncertainty in the number of delayed flights.</span>
+<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Investigate aircraft transitions and how delays may carry over between consecutive flights.</span>
+<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a><span class="fu"># Dataset &amp; Exploratory Analysis {#dataset}</span></span>
+<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-101"><a href="#cb1-101" aria-hidden="true" tabindex="-1"></a><span class="fu">## Dataset Overview</span></span>
+<span id="cb1-102"><a href="#cb1-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a>This project analyzes historical airline on-time performance data to investigate the factors associated with flight delays.</span>
+<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-105"><a href="#cb1-105" aria-hidden="true" tabindex="-1"></a>After data cleaning and preprocessing, the final analytical dataset contained **571,924 flight records**. Each observation represents a flight and includes information used to examine delay patterns across airlines, origin airports, and departure times.</span>
+<span id="cb1-106"><a href="#cb1-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-107"><a href="#cb1-107" aria-hidden="true" tabindex="-1"></a>The exploratory analysis focuses on three questions:</span>
+<span id="cb1-108"><a href="#cb1-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-109"><a href="#cb1-109" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Do delay probabilities differ across airlines?</span>
+<span id="cb1-110"><a href="#cb1-110" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Are certain origin airports associated with higher delay probabilities?</span>
+<span id="cb1-111"><a href="#cb1-111" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Does departure time appear to influence the likelihood of a flight being delayed?</span>
+<span id="cb1-112"><a href="#cb1-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-113"><a href="#cb1-113" aria-hidden="true" tabindex="-1"></a>These patterns help establish a foundation for the predictive and mathematical models developed later in the project.</span>
+<span id="cb1-114"><a href="#cb1-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-115"><a href="#cb1-115" aria-hidden="true" tabindex="-1"></a><span class="fu">## Flight Delay Probability by Airline</span></span>
+<span id="cb1-116"><a href="#cb1-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-117"><a href="#cb1-117" aria-hidden="true" tabindex="-1"></a>The first visualization compares the observed probability of flight delays across airlines.</span>
+<span id="cb1-118"><a href="#cb1-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-119"><a href="#cb1-119" aria-hidden="true" tabindex="-1"></a><span class="al">![Flight delay probability by airline](images/delay_probability_by_airline.png)</span>{fig-align="center" width="90%"}</span>
+<span id="cb1-120"><a href="#cb1-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-121"><a href="#cb1-121" aria-hidden="true" tabindex="-1"></a>This comparison helps identify differences in delay patterns between carriers. Airline-level differences may reflect variations in operational practices, scheduling, network structure, and other factors.</span>
+<span id="cb1-122"><a href="#cb1-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-123"><a href="#cb1-123" aria-hidden="true" tabindex="-1"></a><span class="fu">## Flight Delay Probability by Origin Airport</span></span>
+<span id="cb1-124"><a href="#cb1-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-125"><a href="#cb1-125" aria-hidden="true" tabindex="-1"></a>The second visualization examines delay probabilities across origin airports.</span>
+<span id="cb1-126"><a href="#cb1-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-127"><a href="#cb1-127" aria-hidden="true" tabindex="-1"></a><span class="al">![Flight delay probability by origin airport](images/delay_probability_by_origin.png)</span>{fig-align="center" width="90%"}</span>
+<span id="cb1-128"><a href="#cb1-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-129"><a href="#cb1-129" aria-hidden="true" tabindex="-1"></a>Airport-level comparisons provide another perspective on flight delays. Differences between airports may be associated with traffic volume, congestion, weather exposure, and operational conditions.</span>
+<span id="cb1-130"><a href="#cb1-130" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-131"><a href="#cb1-131" aria-hidden="true" tabindex="-1"></a><span class="fu">## Flight Delay Probability by Departure Time</span></span>
+<span id="cb1-132"><a href="#cb1-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-133"><a href="#cb1-133" aria-hidden="true" tabindex="-1"></a>The third visualization explores how delay probability varies throughout the day.</span>
+<span id="cb1-134"><a href="#cb1-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-135"><a href="#cb1-135" aria-hidden="true" tabindex="-1"></a><span class="al">![Flight delay probability by departure time](images/delay_probability_by_time.png)</span>{fig-align="center" width="90%"}</span>
+<span id="cb1-136"><a href="#cb1-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-137"><a href="#cb1-137" aria-hidden="true" tabindex="-1"></a>Departure time is important because delays can accumulate as aircraft and airport operations progress throughout the day. Examining these patterns helps determine whether time-related variables should be considered in the predictive models.</span>
+<span id="cb1-138"><a href="#cb1-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-139"><a href="#cb1-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-140"><a href="#cb1-140" aria-hidden="true" tabindex="-1"></a><span class="fu">## Key Statistical Findings</span></span>
+<span id="cb1-141"><a href="#cb1-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-142"><a href="#cb1-142" aria-hidden="true" tabindex="-1"></a>The exploratory analysis reveals several differences in observed flight delay probabilities across airlines, origin airports, and departure times.</span>
+<span id="cb1-143"><a href="#cb1-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-144"><a href="#cb1-144" aria-hidden="true" tabindex="-1"></a><span class="fu">### Airline-Level Differences</span></span>
+<span id="cb1-145"><a href="#cb1-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-146"><a href="#cb1-146" aria-hidden="true" tabindex="-1"></a>Among the airlines included in the analysis, NK recorded the highest observed delay probability at approximately 35.21%, followed by OH at 35.02% and B6 at 34.86%. In comparison, UA recorded the lowest observed probability at approximately 20.88%.</span>
+<span id="cb1-147"><a href="#cb1-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-148"><a href="#cb1-148" aria-hidden="true" tabindex="-1"></a>These differences suggest that airline-level characteristics may be associated with variations in delay patterns. However, additional modeling is necessary to account for other operational and environmental factors.</span>
+<span id="cb1-149"><a href="#cb1-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-150"><a href="#cb1-150" aria-hidden="true" tabindex="-1"></a><span class="fu">### Airport-Level Differences</span></span>
+<span id="cb1-151"><a href="#cb1-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-152"><a href="#cb1-152" aria-hidden="true" tabindex="-1"></a>The origin airport analysis also reveals substantial variation in observed delay probabilities. MGM recorded the highest probability among the airports displayed, at approximately 44.55%.</span>
+<span id="cb1-153"><a href="#cb1-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-154"><a href="#cb1-154" aria-hidden="true" tabindex="-1"></a>However, airport-level estimates should be interpreted alongside their corresponding sample sizes. Airports with fewer observations may produce less stable probability estimates. For example, MGM had only 101 recorded flights, whereas FLL had 8,681 observations and an observed delay probability of approximately 37.28%.</span>
+<span id="cb1-155"><a href="#cb1-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-156"><a href="#cb1-156" aria-hidden="true" tabindex="-1"></a><span class="fu">### Departure-Time Patterns</span></span>
+<span id="cb1-157"><a href="#cb1-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-158"><a href="#cb1-158" aria-hidden="true" tabindex="-1"></a>Departure time demonstrated one of the clearest patterns in the exploratory analysis. Evening departures recorded the highest delay probability at approximately 36.43%, compared with 31.85% for afternoon departures, 18.30% for morning departures, and 10.98% for early-morning departures.</span>
+<span id="cb1-159"><a href="#cb1-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-160"><a href="#cb1-160" aria-hidden="true" tabindex="-1"></a>The approximately 25.45 percentage-point difference between evening and early-morning departures suggests that flight delays may be associated with the progression of daily airline operations.</span>
+<span id="cb1-161"><a href="#cb1-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-162"><a href="#cb1-162" aria-hidden="true" tabindex="-1"></a>One possible explanation is delay propagation, in which disruptions affecting earlier flights influence the schedules of subsequent flights throughout the day. This relationship motivates further investigation through predictive modeling and aircraft transition analysis.</span>
+<span id="cb1-163"><a href="#cb1-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-164"><a href="#cb1-164" aria-hidden="true" tabindex="-1"></a><span class="fu">### Implications for Mathematical Modeling</span></span>
+<span id="cb1-165"><a href="#cb1-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-166"><a href="#cb1-166" aria-hidden="true" tabindex="-1"></a>These exploratory findings provide a foundation for the mathematical models developed in this project.</span>
+<span id="cb1-167"><a href="#cb1-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-168"><a href="#cb1-168" aria-hidden="true" tabindex="-1"></a>Airline, origin airport, and departure-time characteristics provide potentially useful information for estimating flight delay probabilities. Additionally, the observed differences throughout the day motivate the investigation of aircraft-level delay propagation.</span>
+<span id="cb1-169"><a href="#cb1-169" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-170"><a href="#cb1-170" aria-hidden="true" tabindex="-1"></a>The following sections use logistic regression, linear regression, Monte Carlo simulation, and Markov modeling to investigate these relationships further.</span>
+<span id="cb1-171"><a href="#cb1-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-172"><a href="#cb1-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-173"><a href="#cb1-173" aria-hidden="true" tabindex="-1"></a><span class="fu"># Mathematical Methodology {#methodology}</span></span>
+<span id="cb1-174"><a href="#cb1-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-175"><a href="#cb1-175" aria-hidden="true" tabindex="-1"></a><span class="fu">## Overview of the Modeling Approach</span></span>
+<span id="cb1-176"><a href="#cb1-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-177"><a href="#cb1-177" aria-hidden="true" tabindex="-1"></a>The project applies four mathematical and statistical techniques to investigate different aspects of airline delays. Each method addresses a separate component of the problem, allowing the analysis to examine delay occurrence, delay duration, overall delay uncertainty, and the relationship between consecutive aircraft operations.</span>
+<span id="cb1-178"><a href="#cb1-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-179"><a href="#cb1-179" aria-hidden="true" tabindex="-1"></a>The four approaches are:</span>
+<span id="cb1-180"><a href="#cb1-180" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-181"><a href="#cb1-181" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Logistic Regression:** Estimates the probability that a flight experiences a departure delay of at least 15 minutes.</span>
+<span id="cb1-182"><a href="#cb1-182" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Linear Regression:** Estimates the duration of a flight's departure delay in minutes.</span>
+<span id="cb1-183"><a href="#cb1-183" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Monte Carlo Simulation:** Models the expected number of delayed flights across repeated simulated scenarios.</span>
+<span id="cb1-184"><a href="#cb1-184" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**Markov Chain Modeling:** Examines how delay states transition between consecutive flights operated by the same aircraft.</span>
+<span id="cb1-185"><a href="#cb1-185" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-186"><a href="#cb1-186" aria-hidden="true" tabindex="-1"></a><span class="fu">## 1. Logistic Regression: Predicting Flight Delays</span></span>
+<span id="cb1-187"><a href="#cb1-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-188"><a href="#cb1-188" aria-hidden="true" tabindex="-1"></a>Logistic regression is a classification technique used to estimate the probability of an event occurring. In this project, the objective is to determine whether a flight will experience a departure delay of 15 minutes or more.</span>
+<span id="cb1-189"><a href="#cb1-189" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-190"><a href="#cb1-190" aria-hidden="true" tabindex="-1"></a>The response variable is <span class="in">`DEP_DEL15`</span>, which indicates whether a flight meets the 15-minute delay threshold.</span>
+<span id="cb1-191"><a href="#cb1-191" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-192"><a href="#cb1-192" aria-hidden="true" tabindex="-1"></a>The model estimates the probability of a delayed flight using the logistic function:</span>
+<span id="cb1-193"><a href="#cb1-193" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-194"><a href="#cb1-194" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-195"><a href="#cb1-195" aria-hidden="true" tabindex="-1"></a>P(Y=1\mid X)=\frac{1}{1+e^{-(\beta_0+\beta_1X_1+\cdots+\beta_kX_k)}}</span>
+<span id="cb1-196"><a href="#cb1-196" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-197"><a href="#cb1-197" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-198"><a href="#cb1-198" aria-hidden="true" tabindex="-1"></a>Where:</span>
+<span id="cb1-199"><a href="#cb1-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-200"><a href="#cb1-200" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>Y<span class="sc">\)</span> represents the binary delay outcome.</span>
+<span id="cb1-201"><a href="#cb1-201" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>X_1,\ldots,X_k<span class="sc">\)</span> represent the explanatory variables.</span>
+<span id="cb1-202"><a href="#cb1-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>\beta_0<span class="sc">\)</span> represents the intercept.</span>
+<span id="cb1-203"><a href="#cb1-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>\beta_1,\ldots,\beta_k<span class="sc">\)</span> represent the estimated coefficients.</span>
+<span id="cb1-204"><a href="#cb1-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>P(Y=1\mid X)<span class="sc">\)</span> represents the probability of a flight being delayed.</span>
+<span id="cb1-205"><a href="#cb1-205" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-206"><a href="#cb1-206" aria-hidden="true" tabindex="-1"></a><span class="fu">### Predictor Variables</span></span>
+<span id="cb1-207"><a href="#cb1-207" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-208"><a href="#cb1-208" aria-hidden="true" tabindex="-1"></a>The model incorporates several operational and scheduling characteristics:</span>
+<span id="cb1-209"><a href="#cb1-209" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-210"><a href="#cb1-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Operating airline (<span class="in">`OP_CARRIER`</span>)</span>
+<span id="cb1-211"><a href="#cb1-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Origin airport (<span class="in">`ORIGIN`</span>)</span>
+<span id="cb1-212"><a href="#cb1-212" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Destination airport (<span class="in">`DEST`</span>)</span>
+<span id="cb1-213"><a href="#cb1-213" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Departure time bucket (<span class="in">`TIME_BUCKET`</span>)</span>
+<span id="cb1-214"><a href="#cb1-214" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Day of the week (<span class="in">`DAY_OF_WEEK`</span>)</span>
+<span id="cb1-215"><a href="#cb1-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Month (<span class="in">`MONTH`</span>)</span>
+<span id="cb1-216"><a href="#cb1-216" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Scheduled departure hour (<span class="in">`DEP_HOUR`</span>)</span>
+<span id="cb1-217"><a href="#cb1-217" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-218"><a href="#cb1-218" aria-hidden="true" tabindex="-1"></a>The airport variables were grouped using the most frequently represented airports to manage the number of categorical predictors.</span>
+<span id="cb1-219"><a href="#cb1-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-220"><a href="#cb1-220" aria-hidden="true" tabindex="-1"></a><span class="fu">### Model Preparation</span></span>
+<span id="cb1-221"><a href="#cb1-221" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-222"><a href="#cb1-222" aria-hidden="true" tabindex="-1"></a>The dataset was divided into training and testing subsets using an 80/20 stratified split. Stratification preserved the approximate proportion of delayed and non-delayed flights in both subsets.</span>
+<span id="cb1-223"><a href="#cb1-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-224"><a href="#cb1-224" aria-hidden="true" tabindex="-1"></a>Categorical variables were converted into numerical representations using one-hot encoding. Missing numerical values were handled through median imputation, and numerical features were standardized.</span>
+<span id="cb1-225"><a href="#cb1-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-226"><a href="#cb1-226" aria-hidden="true" tabindex="-1"></a>A balanced logistic regression model was fitted using the training data to account for differences in the frequency of delayed and non-delayed observations.</span>
+<span id="cb1-227"><a href="#cb1-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-228"><a href="#cb1-228" aria-hidden="true" tabindex="-1"></a><span class="fu">### Evaluation</span></span>
+<span id="cb1-229"><a href="#cb1-229" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-230"><a href="#cb1-230" aria-hidden="true" tabindex="-1"></a>The model was evaluated using classification accuracy and the Receiver Operating Characteristic Area Under the Curve (ROC AUC).</span>
+<span id="cb1-231"><a href="#cb1-231" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-232"><a href="#cb1-232" aria-hidden="true" tabindex="-1"></a>Accuracy measures the proportion of correctly classified observations, while ROC AUC measures how effectively the model distinguishes between delayed and non-delayed flights across different classification thresholds.</span>
+<span id="cb1-233"><a href="#cb1-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-234"><a href="#cb1-234" aria-hidden="true" tabindex="-1"></a><span class="fu">## 2. Linear Regression: Estimating Delay Duration</span></span>
+<span id="cb1-235"><a href="#cb1-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-236"><a href="#cb1-236" aria-hidden="true" tabindex="-1"></a>While logistic regression predicts whether a flight will be delayed, linear regression examines the magnitude of the departure delay.</span>
+<span id="cb1-237"><a href="#cb1-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-238"><a href="#cb1-238" aria-hidden="true" tabindex="-1"></a>The objective is to estimate the number of minutes a flight is delayed based on its operational and scheduling characteristics.</span>
+<span id="cb1-239"><a href="#cb1-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-240"><a href="#cb1-240" aria-hidden="true" tabindex="-1"></a>The linear regression model is expressed as:</span>
+<span id="cb1-241"><a href="#cb1-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-242"><a href="#cb1-242" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-243"><a href="#cb1-243" aria-hidden="true" tabindex="-1"></a>\hat{Y}=\beta_0+\beta_1X_1+\beta_2X_2+\cdots+\beta_kX_k</span>
+<span id="cb1-244"><a href="#cb1-244" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-245"><a href="#cb1-245" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-246"><a href="#cb1-246" aria-hidden="true" tabindex="-1"></a>Where:</span>
+<span id="cb1-247"><a href="#cb1-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-248"><a href="#cb1-248" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>\hat{Y}<span class="sc">\)</span> represents the predicted departure delay in minutes.</span>
+<span id="cb1-249"><a href="#cb1-249" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>X_1,\ldots,X_k<span class="sc">\)</span> represent the explanatory variables.</span>
+<span id="cb1-250"><a href="#cb1-250" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>\beta_0<span class="sc">\)</span> represents the intercept.</span>
+<span id="cb1-251"><a href="#cb1-251" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>\beta_1,\ldots,\beta_k<span class="sc">\)</span> represent the estimated coefficients.</span>
+<span id="cb1-252"><a href="#cb1-252" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-253"><a href="#cb1-253" aria-hidden="true" tabindex="-1"></a><span class="fu">### Response Variable and Preparation</span></span>
+<span id="cb1-254"><a href="#cb1-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-255"><a href="#cb1-255" aria-hidden="true" tabindex="-1"></a>The response variable is <span class="in">`DEP_DELAY`</span>, representing departure delay in minutes.</span>
+<span id="cb1-256"><a href="#cb1-256" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-257"><a href="#cb1-257" aria-hidden="true" tabindex="-1"></a>For this model, negative departure delays were set to zero because the analysis focuses on nonnegative delay duration. Extreme values were capped at the 99th percentile to reduce the influence of unusually large delays.</span>
+<span id="cb1-258"><a href="#cb1-258" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-259"><a href="#cb1-259" aria-hidden="true" tabindex="-1"></a>The same general predictor variables and preprocessing approach used in logistic regression were applied. The data was divided into training and testing subsets using an 80/20 split.</span>
+<span id="cb1-260"><a href="#cb1-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-261"><a href="#cb1-261" aria-hidden="true" tabindex="-1"></a><span class="fu">### Evaluation</span></span>
+<span id="cb1-262"><a href="#cb1-262" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-263"><a href="#cb1-263" aria-hidden="true" tabindex="-1"></a>The model was evaluated using three regression metrics:</span>
+<span id="cb1-264"><a href="#cb1-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-265"><a href="#cb1-265" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mean Absolute Error (MAE):** Measures the average absolute difference between actual and predicted delay durations.</span>
+<span id="cb1-266"><a href="#cb1-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Root Mean Squared Error (RMSE):** Measures prediction error while assigning greater weight to larger errors.</span>
+<span id="cb1-267"><a href="#cb1-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**R-squared:** Measures the proportion of variation in the response variable explained by the model.</span>
+<span id="cb1-268"><a href="#cb1-268" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-269"><a href="#cb1-269" aria-hidden="true" tabindex="-1"></a>These metrics help evaluate how accurately the model estimates departure delay duration.</span>
+<span id="cb1-270"><a href="#cb1-270" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-271"><a href="#cb1-271" aria-hidden="true" tabindex="-1"></a><span class="fu">## 3. Monte Carlo Simulation: Modeling Delay Uncertainty</span></span>
+<span id="cb1-272"><a href="#cb1-272" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-273"><a href="#cb1-273" aria-hidden="true" tabindex="-1"></a>Monte Carlo simulation is a computational technique that uses repeated random sampling to examine the possible outcomes of a process.</span>
+<span id="cb1-274"><a href="#cb1-274" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-275"><a href="#cb1-275" aria-hidden="true" tabindex="-1"></a>In this project, the simulation estimates the number of delayed flights within a group of 10,000 flights using the historical probability of delay.</span>
+<span id="cb1-276"><a href="#cb1-276" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-277"><a href="#cb1-277" aria-hidden="true" tabindex="-1"></a>The observed historical delay probability was approximately 0.268377, or 26.84%.</span>
+<span id="cb1-278"><a href="#cb1-278" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-279"><a href="#cb1-279" aria-hidden="true" tabindex="-1"></a>The number of delayed flights in each simulation follows a binomial probability distribution:</span>
+<span id="cb1-280"><a href="#cb1-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-281"><a href="#cb1-281" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-282"><a href="#cb1-282" aria-hidden="true" tabindex="-1"></a>X\sim\operatorname{Binomial}(n,p)</span>
+<span id="cb1-283"><a href="#cb1-283" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-284"><a href="#cb1-284" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-285"><a href="#cb1-285" aria-hidden="true" tabindex="-1"></a>Where:</span>
+<span id="cb1-286"><a href="#cb1-286" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-287"><a href="#cb1-287" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>X<span class="sc">\)</span> represents the number of delayed flights.</span>
+<span id="cb1-288"><a href="#cb1-288" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>n=10,000<span class="sc">\)</span> represents the total number of simulated flights.</span>
+<span id="cb1-289"><a href="#cb1-289" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="sc">\(</span>p=0.268377<span class="sc">\)</span> represents the historical probability of a flight being delayed.</span>
+<span id="cb1-290"><a href="#cb1-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-291"><a href="#cb1-291" aria-hidden="true" tabindex="-1"></a><span class="fu">### Simulation Procedure</span></span>
+<span id="cb1-292"><a href="#cb1-292" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-293"><a href="#cb1-293" aria-hidden="true" tabindex="-1"></a>The simulation was conducted using the following process:</span>
+<span id="cb1-294"><a href="#cb1-294" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-295"><a href="#cb1-295" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Set the number of flights to 10,000.</span>
+<span id="cb1-296"><a href="#cb1-296" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Use the historical delay probability of 0.268377.</span>
+<span id="cb1-297"><a href="#cb1-297" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Generate 10,000 Bernoulli outcomes for each simulation run.</span>
+<span id="cb1-298"><a href="#cb1-298" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Repeat the process 2,000 times.</span>
+<span id="cb1-299"><a href="#cb1-299" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Record the number of delayed flights in each run.</span>
+<span id="cb1-300"><a href="#cb1-300" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>Calculate the mean and the 2.5th and 97.5th percentiles of the simulated outcomes.</span>
+<span id="cb1-301"><a href="#cb1-301" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-302"><a href="#cb1-302" aria-hidden="true" tabindex="-1"></a>A random seed of 42 was used to make the simulation reproducible.</span>
+<span id="cb1-303"><a href="#cb1-303" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-304"><a href="#cb1-304" aria-hidden="true" tabindex="-1"></a><span class="fu">### Sensitivity Analysis</span></span>
+<span id="cb1-305"><a href="#cb1-305" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-306"><a href="#cb1-306" aria-hidden="true" tabindex="-1"></a>A sensitivity analysis was also conducted to examine how changes in the assumed delay probability affect the expected number of delayed flights.</span>
+<span id="cb1-307"><a href="#cb1-307" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-308"><a href="#cb1-308" aria-hidden="true" tabindex="-1"></a>The simulation tested probabilities that were 5 and 10 percentage points below and above the historical baseline.</span>
+<span id="cb1-309"><a href="#cb1-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-310"><a href="#cb1-310" aria-hidden="true" tabindex="-1"></a>This analysis helps evaluate how the expected number of delayed flights changes under different assumptions about overall delay conditions.</span>
+<span id="cb1-311"><a href="#cb1-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-312"><a href="#cb1-312" aria-hidden="true" tabindex="-1"></a><span class="fu">## 4. Markov Chain Modeling: Aircraft Delay Propagation</span></span>
+<span id="cb1-313"><a href="#cb1-313" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-314"><a href="#cb1-314" aria-hidden="true" tabindex="-1"></a>A Markov chain is a mathematical model used to describe transitions between states over time. It is particularly useful when the current state of a process is used to estimate the probability of its next state.</span>
+<span id="cb1-315"><a href="#cb1-315" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-316"><a href="#cb1-316" aria-hidden="true" tabindex="-1"></a>In this project, Markov modeling is used to investigate whether the delay status of one flight is associated with the delay status of the next flight operated by the same aircraft.</span>
+<span id="cb1-317"><a href="#cb1-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-318"><a href="#cb1-318" aria-hidden="true" tabindex="-1"></a><span class="fu">### Defining the Delay States</span></span>
+<span id="cb1-319"><a href="#cb1-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-320"><a href="#cb1-320" aria-hidden="true" tabindex="-1"></a>Each flight is assigned to one of three operational states based on its departure delay:</span>
+<span id="cb1-321"><a href="#cb1-321" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-322"><a href="#cb1-322" aria-hidden="true" tabindex="-1"></a>| State | Definition |</span>
+<span id="cb1-323"><a href="#cb1-323" aria-hidden="true" tabindex="-1"></a>|---|---|</span>
+<span id="cb1-324"><a href="#cb1-324" aria-hidden="true" tabindex="-1"></a>| ON_TIME | Departure delay of 0 minutes or less |</span>
+<span id="cb1-325"><a href="#cb1-325" aria-hidden="true" tabindex="-1"></a>| MINOR | Departure delay greater than 0 and up to 30 minutes |</span>
+<span id="cb1-326"><a href="#cb1-326" aria-hidden="true" tabindex="-1"></a>| MAJOR | Departure delay greater than 30 minutes |</span>
+<span id="cb1-327"><a href="#cb1-327" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-328"><a href="#cb1-328" aria-hidden="true" tabindex="-1"></a>These categories allow the analysis to distinguish between flights that operate on time, experience smaller delays, or experience more substantial delays.</span>
+<span id="cb1-329"><a href="#cb1-329" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-330"><a href="#cb1-330" aria-hidden="true" tabindex="-1"></a><span class="fu">### Constructing Aircraft Transitions</span></span>
+<span id="cb1-331"><a href="#cb1-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-332"><a href="#cb1-332" aria-hidden="true" tabindex="-1"></a>Flights are grouped by aircraft identification number (<span class="in">`TAIL_NUM`</span>) and arranged chronologically.</span>
+<span id="cb1-333"><a href="#cb1-333" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-334"><a href="#cb1-334" aria-hidden="true" tabindex="-1"></a>A transition is recorded when two consecutive flights are operated by the same aircraft and the next flight occurs within 24 hours.</span>
+<span id="cb1-335"><a href="#cb1-335" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-336"><a href="#cb1-336" aria-hidden="true" tabindex="-1"></a>This process produced 551,638 valid aircraft transitions.</span>
+<span id="cb1-337"><a href="#cb1-337" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-338"><a href="#cb1-338" aria-hidden="true" tabindex="-1"></a>Each transition represents a movement from one departure-delay state to another.</span>
+<span id="cb1-339"><a href="#cb1-339" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-340"><a href="#cb1-340" aria-hidden="true" tabindex="-1"></a><span class="fu">### Transition Probability Matrix</span></span>
+<span id="cb1-341"><a href="#cb1-341" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-342"><a href="#cb1-342" aria-hidden="true" tabindex="-1"></a>The transition probabilities are organized into a matrix:</span>
+<span id="cb1-343"><a href="#cb1-343" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-344"><a href="#cb1-344" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-345"><a href="#cb1-345" aria-hidden="true" tabindex="-1"></a>P=</span>
+<span id="cb1-346"><a href="#cb1-346" aria-hidden="true" tabindex="-1"></a>\begin{bmatrix}</span>
+<span id="cb1-347"><a href="#cb1-347" aria-hidden="true" tabindex="-1"></a>P_{11}&amp;P_{12}&amp;P_{13}<span class="sc">\\</span></span>
+<span id="cb1-348"><a href="#cb1-348" aria-hidden="true" tabindex="-1"></a>P_{21}&amp;P_{22}&amp;P_{23}<span class="sc">\\</span></span>
+<span id="cb1-349"><a href="#cb1-349" aria-hidden="true" tabindex="-1"></a>P_{31}&amp;P_{32}&amp;P_{33}</span>
+<span id="cb1-350"><a href="#cb1-350" aria-hidden="true" tabindex="-1"></a>\end{bmatrix}</span>
+<span id="cb1-351"><a href="#cb1-351" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-352"><a href="#cb1-352" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-353"><a href="#cb1-353" aria-hidden="true" tabindex="-1"></a>Each entry represents the probability of moving from one delay state to another.</span>
+<span id="cb1-354"><a href="#cb1-354" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-355"><a href="#cb1-355" aria-hidden="true" tabindex="-1"></a>For example, the probability of transitioning from ON_TIME to MAJOR measures how frequently an aircraft's next observed flight experiences a major delay after its previous flight operated on time.</span>
+<span id="cb1-356"><a href="#cb1-356" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-357"><a href="#cb1-357" aria-hidden="true" tabindex="-1"></a>The transition probabilities are calculated by dividing each transition count by the total number of transitions originating from the corresponding state.</span>
+<span id="cb1-358"><a href="#cb1-358" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-359"><a href="#cb1-359" aria-hidden="true" tabindex="-1"></a><span class="fu">### Stationary Distribution</span></span>
+<span id="cb1-360"><a href="#cb1-360" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-361"><a href="#cb1-361" aria-hidden="true" tabindex="-1"></a>The stationary distribution describes the long-run proportions of time the Markov chain is expected to spend in each state, assuming the transition probabilities remain stable and the chain satisfies the necessary conditions.</span>
+<span id="cb1-362"><a href="#cb1-362" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-363"><a href="#cb1-363" aria-hidden="true" tabindex="-1"></a>It is represented by:</span>
+<span id="cb1-364"><a href="#cb1-364" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-365"><a href="#cb1-365" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-366"><a href="#cb1-366" aria-hidden="true" tabindex="-1"></a>\pi P=\pi</span>
+<span id="cb1-367"><a href="#cb1-367" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb1-368"><a href="#cb1-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-369"><a href="#cb1-369" aria-hidden="true" tabindex="-1"></a>Where <span class="sc">\(</span>\pi<span class="sc">\)</span> is the stationary probability vector and <span class="sc">\(</span>P<span class="sc">\)</span> is the transition probability matrix.</span>
+<span id="cb1-370"><a href="#cb1-370" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-371"><a href="#cb1-371" aria-hidden="true" tabindex="-1"></a>The stationary distribution provides an additional perspective on the long-run behavior of aircraft delay states.</span>
+<span id="cb1-372"><a href="#cb1-372" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-373"><a href="#cb1-373" aria-hidden="true" tabindex="-1"></a><span class="fu">## Methodology Summary</span></span>
+<span id="cb1-374"><a href="#cb1-374" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-375"><a href="#cb1-375" aria-hidden="true" tabindex="-1"></a>Together, these four techniques provide complementary perspectives on airline delays.</span>
+<span id="cb1-376"><a href="#cb1-376" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-377"><a href="#cb1-377" aria-hidden="true" tabindex="-1"></a>Logistic regression investigates the probability of a delay occurring, while linear regression estimates its duration. Monte Carlo simulation examines the uncertainty surrounding the total number of delayed flights, and Markov chain modeling investigates how delay conditions transition between consecutive flights operated by the same aircraft.</span>
+<span id="cb1-378"><a href="#cb1-378" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-379"><a href="#cb1-379" aria-hidden="true" tabindex="-1"></a>Combining these methods allows the project to examine airline delays as both an individual flight prediction problem and a broader operational process.</span>
+<span id="cb1-380"><a href="#cb1-380" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-381"><a href="#cb1-381" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-382"><a href="#cb1-382" aria-hidden="true" tabindex="-1"></a><span class="fu"># Results &amp; Model Evaluation {#results}</span></span>
+<span id="cb1-383"><a href="#cb1-383" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a>This section evaluates the performance of the statistical models and simulations developed to examine airline delays. The analysis includes logistic regression, linear regression, Monte Carlo simulation, sensitivity analysis, and a Markov chain model. Each approach examines a different aspect of airline delays, from predicting whether a flight will be delayed to understanding how delays may persist across consecutive flights.</span>
+<span id="cb1-385"><a href="#cb1-385" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-386"><a href="#cb1-386" aria-hidden="true" tabindex="-1"></a><span class="fu">## Overall Model Results</span></span>
+<span id="cb1-387"><a href="#cb1-387" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-388"><a href="#cb1-388" aria-hidden="true" tabindex="-1"></a>The dataset contained 571,924 clean flight records, with an overall departure delay probability of approximately 26.84%. The following table summarizes the primary results obtained from the modeling process.</span>
+<span id="cb1-389"><a href="#cb1-389" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-390"><a href="#cb1-390" aria-hidden="true" tabindex="-1"></a>| Metric | Result |</span>
+<span id="cb1-391"><a href="#cb1-391" aria-hidden="true" tabindex="-1"></a>|:---|---:|</span>
+<span id="cb1-392"><a href="#cb1-392" aria-hidden="true" tabindex="-1"></a>| Clean flight records | 571,924 |</span>
+<span id="cb1-393"><a href="#cb1-393" aria-hidden="true" tabindex="-1"></a>| Overall delay probability | 26.84% |</span>
+<span id="cb1-394"><a href="#cb1-394" aria-hidden="true" tabindex="-1"></a>| Logistic regression accuracy | 61.03% |</span>
+<span id="cb1-395"><a href="#cb1-395" aria-hidden="true" tabindex="-1"></a>| Logistic regression ROC AUC | 0.6613 |</span>
+<span id="cb1-396"><a href="#cb1-396" aria-hidden="true" tabindex="-1"></a>| Linear regression RMSE | 41.89 minutes |</span>
+<span id="cb1-397"><a href="#cb1-397" aria-hidden="true" tabindex="-1"></a>| Linear regression MAE | 24.66 minutes |</span>
+<span id="cb1-398"><a href="#cb1-398" aria-hidden="true" tabindex="-1"></a>| Linear regression R-squared | 0.0480 |</span>
+<span id="cb1-399"><a href="#cb1-399" aria-hidden="true" tabindex="-1"></a>| Valid aircraft transitions | 551,638 |</span>
+<span id="cb1-400"><a href="#cb1-400" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-401"><a href="#cb1-401" aria-hidden="true" tabindex="-1"></a>These results provide an overview of the dataset and the performance of each modeling approach. The logistic regression model demonstrated moderate classification ability, while the linear regression model had limited explanatory power. The simulation and Markov chain models provided additional insight into expected delays and delay persistence.</span>
+<span id="cb1-402"><a href="#cb1-402" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-403"><a href="#cb1-403" aria-hidden="true" tabindex="-1"></a><span class="fu">## Logistic Regression Results</span></span>
+<span id="cb1-404"><a href="#cb1-404" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-405"><a href="#cb1-405" aria-hidden="true" tabindex="-1"></a>The logistic regression model was developed to predict whether a flight would experience a departure delay of at least 15 minutes. The model achieved an accuracy of 61.03% and a ROC AUC score of 0.6613.</span>
+<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-407"><a href="#cb1-407" aria-hidden="true" tabindex="-1"></a>The confusion matrix provides additional information about the model's classification performance.</span>
+<span id="cb1-408"><a href="#cb1-408" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-409"><a href="#cb1-409" aria-hidden="true" tabindex="-1"></a>| Actual Outcome | Predicted On Time | Predicted Delayed |</span>
+<span id="cb1-410"><a href="#cb1-410" aria-hidden="true" tabindex="-1"></a>|:---|---:|---:|</span>
+<span id="cb1-411"><a href="#cb1-411" aria-hidden="true" tabindex="-1"></a>| On Time | 8,808 | 5,850 |</span>
+<span id="cb1-412"><a href="#cb1-412" aria-hidden="true" tabindex="-1"></a>| Delayed | 1,945 | 3,397 |</span>
+<span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a>The model correctly classified 8,808 on-time flights and 3,397 delayed flights. However, it incorrectly classified 5,850 on-time flights as delayed and failed to identify 1,945 flights that actually experienced delays.</span>
+<span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a>The model identified approximately 63.55% of actual delayed flights, but its predictions also included a relatively large number of false alarms. This indicates that the model can identify some delay patterns, although its ability to make accurate individual predictions remains limited.</span>
+<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-418"><a href="#cb1-418" aria-hidden="true" tabindex="-1"></a><span class="fu">### ROC Curve</span></span>
+<span id="cb1-419"><a href="#cb1-419" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-420"><a href="#cb1-420" aria-hidden="true" tabindex="-1"></a>The ROC curve evaluates the model's ability to distinguish between on-time and delayed flights across different classification thresholds. The resulting ROC AUC of 0.6613 indicates that the model performs better than random classification, but there is room for improvement.</span>
+<span id="cb1-421"><a href="#cb1-421" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-422"><a href="#cb1-422" aria-hidden="true" tabindex="-1"></a><span class="al">![ROC Curve for Logistic Regression](images/roc_curve.png)</span>{fig-align="center" width="85%"}</span>
+<span id="cb1-423"><a href="#cb1-423" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-424"><a href="#cb1-424" aria-hidden="true" tabindex="-1"></a><span class="fu">### Confusion Matrix</span></span>
+<span id="cb1-425"><a href="#cb1-425" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-426"><a href="#cb1-426" aria-hidden="true" tabindex="-1"></a>The confusion matrix illustrates the relationship between the actual flight outcomes and the model's predictions.</span>
+<span id="cb1-427"><a href="#cb1-427" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-428"><a href="#cb1-428" aria-hidden="true" tabindex="-1"></a><span class="al">![Logistic Regression Confusion Matrix](images/confusion_matrix.png)</span>{fig-align="center" width="75%"}</span>
+<span id="cb1-429"><a href="#cb1-429" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-430"><a href="#cb1-430" aria-hidden="true" tabindex="-1"></a><span class="fu">## Linear Regression Results</span></span>
+<span id="cb1-431"><a href="#cb1-431" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-432"><a href="#cb1-432" aria-hidden="true" tabindex="-1"></a>Linear regression was used to estimate departure delay duration in minutes. Unlike logistic regression, which predicts a binary outcome, this model attempts to estimate the numerical length of a delay.</span>
+<span id="cb1-433"><a href="#cb1-433" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-434"><a href="#cb1-434" aria-hidden="true" tabindex="-1"></a>The model produced the following results:</span>
+<span id="cb1-435"><a href="#cb1-435" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-436"><a href="#cb1-436" aria-hidden="true" tabindex="-1"></a>| Evaluation Metric | Result |</span>
+<span id="cb1-437"><a href="#cb1-437" aria-hidden="true" tabindex="-1"></a>|:---|---:|</span>
+<span id="cb1-438"><a href="#cb1-438" aria-hidden="true" tabindex="-1"></a>| Root Mean Squared Error (RMSE) | 41.89 minutes |</span>
+<span id="cb1-439"><a href="#cb1-439" aria-hidden="true" tabindex="-1"></a>| Mean Absolute Error (MAE) | 24.66 minutes |</span>
+<span id="cb1-440"><a href="#cb1-440" aria-hidden="true" tabindex="-1"></a>| R-squared | 0.0480 |</span>
+<span id="cb1-441"><a href="#cb1-441" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-442"><a href="#cb1-442" aria-hidden="true" tabindex="-1"></a>The MAE indicates that the model's predictions differed from actual departure delays by approximately 24.66 minutes on average. The RMSE of 41.89 minutes indicates that larger prediction errors also affected the model's performance.</span>
+<span id="cb1-443"><a href="#cb1-443" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-444"><a href="#cb1-444" aria-hidden="true" tabindex="-1"></a>The R-squared value of 0.0480 means that the model explained approximately 4.8% of the variation in departure delay duration. This suggests that the selected predictors were not sufficient to explain much of the variation in delay length.</span>
+<span id="cb1-445"><a href="#cb1-445" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-446"><a href="#cb1-446" aria-hidden="true" tabindex="-1"></a><span class="al">![Linear Regression Actual vs. Predicted Departure Delays](images/linear_actual_vs_predicted.png)</span>{fig-align="center" width="85%"}</span>
+<span id="cb1-447"><a href="#cb1-447" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-448"><a href="#cb1-448" aria-hidden="true" tabindex="-1"></a>Overall, linear regression was less effective at estimating the exact duration of departure delays than the logistic model was at classifying delay outcomes. Additional variables, such as weather conditions, airport congestion, and operational disruptions, could potentially improve its performance.</span>
+<span id="cb1-449"><a href="#cb1-449" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-450"><a href="#cb1-450" aria-hidden="true" tabindex="-1"></a><span class="fu">## Monte Carlo Simulation Results</span></span>
+<span id="cb1-451"><a href="#cb1-451" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-452"><a href="#cb1-452" aria-hidden="true" tabindex="-1"></a>The Monte Carlo simulation was used to estimate the number of delayed flights within a group of 10,000 flights. The historical delay probability of 26.84% was used as the input probability.</span>
+<span id="cb1-453"><a href="#cb1-453" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-454"><a href="#cb1-454" aria-hidden="true" tabindex="-1"></a>The simulation was performed 2,000 times, with each run representing 10,000 flights.</span>
+<span id="cb1-455"><a href="#cb1-455" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-456"><a href="#cb1-456" aria-hidden="true" tabindex="-1"></a>| Simulation Metric | Result |</span>
+<span id="cb1-457"><a href="#cb1-457" aria-hidden="true" tabindex="-1"></a>|:---|---:|</span>
+<span id="cb1-458"><a href="#cb1-458" aria-hidden="true" tabindex="-1"></a>| Historical delay probability | 26.84% |</span>
+<span id="cb1-459"><a href="#cb1-459" aria-hidden="true" tabindex="-1"></a>| Flights per simulation | 10,000 |</span>
+<span id="cb1-460"><a href="#cb1-460" aria-hidden="true" tabindex="-1"></a>| Number of simulation runs | 2,000 |</span>
+<span id="cb1-461"><a href="#cb1-461" aria-hidden="true" tabindex="-1"></a>| Average delayed flights | 2,684.86 |</span>
+<span id="cb1-462"><a href="#cb1-462" aria-hidden="true" tabindex="-1"></a>| Lower 95th percentile | 2,599 |</span>
+<span id="cb1-463"><a href="#cb1-463" aria-hidden="true" tabindex="-1"></a>| Upper 95th percentile | 2,774.05 |</span>
+<span id="cb1-464"><a href="#cb1-464" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-465"><a href="#cb1-465" aria-hidden="true" tabindex="-1"></a>Based on the historical probability, the theoretical expected number of delayed flights is approximately 2,683.77 out of 10,000. The simulated average of 2,684.86 is very close to this expected value.</span>
+<span id="cb1-466"><a href="#cb1-466" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-467"><a href="#cb1-467" aria-hidden="true" tabindex="-1"></a>The distribution below illustrates the variation in the number of delayed flights across the simulation runs.</span>
+<span id="cb1-468"><a href="#cb1-468" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-469"><a href="#cb1-469" aria-hidden="true" tabindex="-1"></a><span class="al">![Monte Carlo Distribution of Delayed Flights](images/monte_carlo_distribution.png)</span>{fig-align="center" width="85%"}</span>
+<span id="cb1-470"><a href="#cb1-470" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-471"><a href="#cb1-471" aria-hidden="true" tabindex="-1"></a>The results demonstrate how probability distributions can be used to estimate potential operational outcomes. However, this simulation uses the historical delay probability as an input. Therefore, it demonstrates the behavior of the assumed probability model rather than independently validating the historical delay rate against an external FAA estimate.</span>
+<span id="cb1-472"><a href="#cb1-472" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-473"><a href="#cb1-473" aria-hidden="true" tabindex="-1"></a><span class="fu">## Sensitivity Analysis</span></span>
+<span id="cb1-474"><a href="#cb1-474" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-475"><a href="#cb1-475" aria-hidden="true" tabindex="-1"></a>Sensitivity analysis was performed to evaluate how changes in the assumed delay probability affect the expected number of delayed flights. Five probability scenarios were examined, ranging from approximately 16.84% to 36.84%.</span>
+<span id="cb1-476"><a href="#cb1-476" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-477"><a href="#cb1-477" aria-hidden="true" tabindex="-1"></a>| Assumed Delay Probability | Average Delayed Flights |</span>
+<span id="cb1-478"><a href="#cb1-478" aria-hidden="true" tabindex="-1"></a>|---:|---:|</span>
+<span id="cb1-479"><a href="#cb1-479" aria-hidden="true" tabindex="-1"></a>| 16.84% | 1,684.60 |</span>
+<span id="cb1-480"><a href="#cb1-480" aria-hidden="true" tabindex="-1"></a>| 21.84% | 2,184.19 |</span>
+<span id="cb1-481"><a href="#cb1-481" aria-hidden="true" tabindex="-1"></a>| 26.84% | 2,683.42 |</span>
+<span id="cb1-482"><a href="#cb1-482" aria-hidden="true" tabindex="-1"></a>| 31.84% | 3,182.65 |</span>
+<span id="cb1-483"><a href="#cb1-483" aria-hidden="true" tabindex="-1"></a>| 36.84% | 3,684.28 |</span>
+<span id="cb1-484"><a href="#cb1-484" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-485"><a href="#cb1-485" aria-hidden="true" tabindex="-1"></a><span class="al">![Monte Carlo Sensitivity Analysis](images/sensitivity_analysis.png)</span>{fig-align="center" width="85%"}</span>
+<span id="cb1-486"><a href="#cb1-486" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-487"><a href="#cb1-487" aria-hidden="true" tabindex="-1"></a>The results show a clear relationship between the assumed delay probability and the expected number of delayed flights. As the probability increases, the average number of delayed flights also increases.</span>
+<span id="cb1-488"><a href="#cb1-488" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-489"><a href="#cb1-489" aria-hidden="true" tabindex="-1"></a>For example, increasing the assumed delay probability from approximately 26.84% to 36.84% raises the expected number of delayed flights by approximately 1,000 flights per 10,000 simulated flights.</span>
+<span id="cb1-490"><a href="#cb1-490" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-491"><a href="#cb1-491" aria-hidden="true" tabindex="-1"></a>This analysis demonstrates how changes in the underlying delay rate can affect operational planning and expectations.</span>
+<span id="cb1-492"><a href="#cb1-492" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-493"><a href="#cb1-493" aria-hidden="true" tabindex="-1"></a><span class="fu">## Markov Chain Results</span></span>
+<span id="cb1-494"><a href="#cb1-494" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-495"><a href="#cb1-495" aria-hidden="true" tabindex="-1"></a>The Markov chain model examined whether the delay status of one flight could provide information about the delay status of the next flight operated by the same aircraft.</span>
+<span id="cb1-496"><a href="#cb1-496" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-497"><a href="#cb1-497" aria-hidden="true" tabindex="-1"></a>Flights were grouped by aircraft tail number and arranged chronologically. Consecutive flights within the selected 24-hour window were used to construct the transition matrix.</span>
+<span id="cb1-498"><a href="#cb1-498" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-499"><a href="#cb1-499" aria-hidden="true" tabindex="-1"></a>Three delay states were defined:</span>
+<span id="cb1-500"><a href="#cb1-500" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-501"><a href="#cb1-501" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**ON_TIME:** Departure delay of zero minutes or less.</span>
+<span id="cb1-502"><a href="#cb1-502" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**MINOR:** Departure delay greater than zero and up to 30 minutes.</span>
+<span id="cb1-503"><a href="#cb1-503" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**MAJOR:** Departure delay greater than 30 minutes.</span>
+<span id="cb1-504"><a href="#cb1-504" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-505"><a href="#cb1-505" aria-hidden="true" tabindex="-1"></a>A total of 551,638 valid aircraft transitions were identified.</span>
+<span id="cb1-506"><a href="#cb1-506" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-507"><a href="#cb1-507" aria-hidden="true" tabindex="-1"></a><span class="fu">### Transition Probability Matrix</span></span>
+<span id="cb1-508"><a href="#cb1-508" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-509"><a href="#cb1-509" aria-hidden="true" tabindex="-1"></a>Each row represents the previous flight's delay state, while each column represents the probability of the next flight entering a particular state.</span>
+<span id="cb1-510"><a href="#cb1-510" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-511"><a href="#cb1-511" aria-hidden="true" tabindex="-1"></a>| Previous Flight | Next: ON_TIME | Next: MINOR | Next: MAJOR |</span>
+<span id="cb1-512"><a href="#cb1-512" aria-hidden="true" tabindex="-1"></a>|:---|---:|---:|---:|</span>
+<span id="cb1-513"><a href="#cb1-513" aria-hidden="true" tabindex="-1"></a>| ON_TIME | 67.94% | 23.55% | 8.51% |</span>
+<span id="cb1-514"><a href="#cb1-514" aria-hidden="true" tabindex="-1"></a>| MINOR | 46.12% | 39.54% | 14.34% |</span>
+<span id="cb1-515"><a href="#cb1-515" aria-hidden="true" tabindex="-1"></a>| MAJOR | 27.46% | 21.44% | 51.10% |</span>
+<span id="cb1-516"><a href="#cb1-516" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-517"><a href="#cb1-517" aria-hidden="true" tabindex="-1"></a><span class="al">![Markov Chain Transition Probability Heatmap](images/markov_transition_heatmap.png)</span>{fig-align="center" width="80%"}</span>
+<span id="cb1-518"><a href="#cb1-518" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-519"><a href="#cb1-519" aria-hidden="true" tabindex="-1"></a>One of the most important findings is the probability of a major delay following another major delay. The model estimates this probability at approximately 51.10%.</span>
+<span id="cb1-520"><a href="#cb1-520" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-521"><a href="#cb1-521" aria-hidden="true" tabindex="-1"></a>In comparison, when the previous flight was on time, the probability that the next flight experienced a major delay was approximately 8.51%.</span>
+<span id="cb1-522"><a href="#cb1-522" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-523"><a href="#cb1-523" aria-hidden="true" tabindex="-1"></a>The results suggest that delays may persist across consecutive flights operated by the same aircraft. This pattern may reflect operational challenges such as aircraft turnaround time, scheduling constraints, and accumulated delays.</span>
+<span id="cb1-524"><a href="#cb1-524" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-525"><a href="#cb1-525" aria-hidden="true" tabindex="-1"></a>However, these probabilities represent observed relationships rather than proof that one flight's delay directly causes the next flight to be delayed.</span>
+<span id="cb1-526"><a href="#cb1-526" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-527"><a href="#cb1-527" aria-hidden="true" tabindex="-1"></a><span class="fu">### Delay Propagation</span></span>
+<span id="cb1-528"><a href="#cb1-528" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-529"><a href="#cb1-529" aria-hidden="true" tabindex="-1"></a>Three transitions were examined to highlight the potential persistence of major delays:</span>
+<span id="cb1-530"><a href="#cb1-530" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-531"><a href="#cb1-531" aria-hidden="true" tabindex="-1"></a>| Transition | Probability |</span>
+<span id="cb1-532"><a href="#cb1-532" aria-hidden="true" tabindex="-1"></a>|:---|---:|</span>
+<span id="cb1-533"><a href="#cb1-533" aria-hidden="true" tabindex="-1"></a>| ON_TIME to MAJOR | 8.51% |</span>
+<span id="cb1-534"><a href="#cb1-534" aria-hidden="true" tabindex="-1"></a>| MINOR to MAJOR | 14.34% |</span>
+<span id="cb1-535"><a href="#cb1-535" aria-hidden="true" tabindex="-1"></a>| MAJOR to MAJOR | 51.10% |</span>
+<span id="cb1-536"><a href="#cb1-536" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-537"><a href="#cb1-537" aria-hidden="true" tabindex="-1"></a>The probability of a major delay is substantially higher when the previous flight also experienced a major delay. This finding highlights the importance of considering aircraft scheduling and previous flight performance when evaluating airline delays.</span>
+<span id="cb1-538"><a href="#cb1-538" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-539"><a href="#cb1-539" aria-hidden="true" tabindex="-1"></a><span class="fu">## Overall Discussion</span></span>
+<span id="cb1-540"><a href="#cb1-540" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-541"><a href="#cb1-541" aria-hidden="true" tabindex="-1"></a>The results demonstrate that airline delays can be examined from several mathematical perspectives.</span>
+<span id="cb1-542"><a href="#cb1-542" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-543"><a href="#cb1-543" aria-hidden="true" tabindex="-1"></a>Logistic regression provided a moderate ability to classify delayed flights, but the confusion matrix showed that many predictions were incorrect. Linear regression had limited explanatory power, suggesting that the available predictors did not capture many of the factors influencing delay duration.</span>
+<span id="cb1-544"><a href="#cb1-544" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-545"><a href="#cb1-545" aria-hidden="true" tabindex="-1"></a>The Monte Carlo simulation demonstrated how historical delay probabilities can be used to estimate the number of delayed flights under different scenarios. The sensitivity analysis further showed how changes in the assumed delay rate influence expected operational outcomes.</span>
+<span id="cb1-546"><a href="#cb1-546" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-547"><a href="#cb1-547" aria-hidden="true" tabindex="-1"></a>Finally, the Markov chain model identified a noticeable relationship between consecutive flights operated by the same aircraft. In particular, a major delay was followed by another major delay in approximately 51.10% of the observed transitions.</span>
+<span id="cb1-548"><a href="#cb1-548" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-549"><a href="#cb1-549" aria-hidden="true" tabindex="-1"></a>These findings also have limitations. The regression models are restricted by the variables available in the dataset, and the simulation assumes a fixed delay probability within each scenario. The Markov chain relies on a first-order transition assumption and only considers the observed aircraft sequences included in the analysis. Consequently, the results should be interpreted as statistical patterns rather than definitive explanations of the causes of airline delays.</span>
+<span id="cb1-550"><a href="#cb1-550" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-551"><a href="#cb1-551" aria-hidden="true" tabindex="-1"></a>Taken together, the models provide complementary perspectives on airline delay behavior and demonstrate how mathematical modeling can support the analysis of airline operations.</span>
+<span id="cb1-552"><a href="#cb1-552" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-553"><a href="#cb1-553" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-554"><a href="#cb1-554" aria-hidden="true" tabindex="-1"></a><span class="fu"># Conclusion &amp; Future Improvements {#conclusion}</span></span>
+<span id="cb1-555"><a href="#cb1-555" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-556"><a href="#cb1-556" aria-hidden="true" tabindex="-1"></a><span class="fu">## Conclusion</span></span>
+<span id="cb1-557"><a href="#cb1-557" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-558"><a href="#cb1-558" aria-hidden="true" tabindex="-1"></a>This project examined airline departure delays through several mathematical and statistical modeling approaches. Using a dataset containing 571,924 clean flight records, the analysis explored delay patterns, developed predictive models, simulated potential delay scenarios, and investigated how delays may carry over between consecutive flights operated by the same aircraft.</span>
+<span id="cb1-559"><a href="#cb1-559" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-560"><a href="#cb1-560" aria-hidden="true" tabindex="-1"></a>The exploratory analysis identified differences in delay probabilities across airlines, airports, and departure times. These patterns demonstrated that departure delays are not distributed uniformly across the airline industry. Certain airlines, airports, and departure periods experienced higher observed delay probabilities than others.</span>
+<span id="cb1-561"><a href="#cb1-561" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-562"><a href="#cb1-562" aria-hidden="true" tabindex="-1"></a>The regression models provided different perspectives on predicting flight delays. Logistic regression achieved an accuracy of 61.03% and a ROC AUC of 0.6613, demonstrating moderate ability to distinguish between delayed and on-time flights. Linear regression, however, explained only approximately 4.8% of the variation in departure delay duration. These results suggest that predicting whether a flight will be delayed may be more practical with the selected variables than accurately estimating the length of that delay.</span>
+<span id="cb1-563"><a href="#cb1-563" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-564"><a href="#cb1-564" aria-hidden="true" tabindex="-1"></a>The Monte Carlo simulation demonstrated how historical delay probabilities can be used to estimate potential operational outcomes. Across 2,000 simulations of 10,000 flights, the average number of delayed flights was approximately 2,685. The sensitivity analysis further illustrated how changes in the assumed delay probability can substantially affect the expected number of delayed flights.</span>
+<span id="cb1-565"><a href="#cb1-565" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-566"><a href="#cb1-566" aria-hidden="true" tabindex="-1"></a>One of the most notable findings came from the Markov chain model. The analysis found that a flight following a major-delay flight had a 51.10% probability of also experiencing a major delay. This suggests that delays may persist across consecutive flights operated by the same aircraft, highlighting the importance of aircraft scheduling and operational planning.</span>
+<span id="cb1-567"><a href="#cb1-567" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-568"><a href="#cb1-568" aria-hidden="true" tabindex="-1"></a>Overall, this project demonstrates how mathematical modeling can be applied to a real-world transportation problem. By combining exploratory data analysis, regression, probability distributions, simulation, and Markov chains, the project provides multiple ways to understand airline delay behavior. Although the models have limitations, their results offer useful insight into patterns that could support more informed airline operational decisions.</span>
+<span id="cb1-569"><a href="#cb1-569" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-570"><a href="#cb1-570" aria-hidden="true" tabindex="-1"></a><span class="fu">## Future Improvements</span></span>
+<span id="cb1-571"><a href="#cb1-571" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-572"><a href="#cb1-572" aria-hidden="true" tabindex="-1"></a>Although the models provided useful findings, several improvements could strengthen the analysis and increase its practical value.</span>
+<span id="cb1-573"><a href="#cb1-573" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-574"><a href="#cb1-574" aria-hidden="true" tabindex="-1"></a><span class="fu">### 1. Incorporate Weather Data</span></span>
+<span id="cb1-575"><a href="#cb1-575" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-576"><a href="#cb1-576" aria-hidden="true" tabindex="-1"></a>Weather conditions can have a significant relationship with airline delays. Future versions of this project could incorporate historical weather variables such as precipitation, snowfall, wind speed, visibility, and temperature. These variables could help explain delay patterns that are not captured by the current dataset.</span>
+<span id="cb1-577"><a href="#cb1-577" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-578"><a href="#cb1-578" aria-hidden="true" tabindex="-1"></a><span class="fu">### 2. Improve Predictive Model Performance</span></span>
+<span id="cb1-579"><a href="#cb1-579" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-580"><a href="#cb1-580" aria-hidden="true" tabindex="-1"></a>The regression models could be expanded by testing additional machine learning algorithms, including Random Forest, Gradient Boosting, and XGBoost. These approaches may capture nonlinear relationships and interactions between variables that traditional regression models cannot fully represent.</span>
+<span id="cb1-581"><a href="#cb1-581" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-582"><a href="#cb1-582" aria-hidden="true" tabindex="-1"></a>Additional feature engineering could also improve predictions by incorporating scheduled departure time, route characteristics, airport congestion, and historical delay patterns.</span>
+<span id="cb1-583"><a href="#cb1-583" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-584"><a href="#cb1-584" aria-hidden="true" tabindex="-1"></a><span class="fu">### 3. Expand the Markov Chain Model</span></span>
+<span id="cb1-585"><a href="#cb1-585" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-586"><a href="#cb1-586" aria-hidden="true" tabindex="-1"></a>The Markov chain analysis could be improved by incorporating additional operational states and examining longer sequences of aircraft movements. Future work could also compare transition probabilities across airlines, airports, and different times of the day.</span>
+<span id="cb1-587"><a href="#cb1-587" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-588"><a href="#cb1-588" aria-hidden="true" tabindex="-1"></a>This would provide a better understanding of whether delay persistence varies across different operational environments.</span>
+<span id="cb1-589"><a href="#cb1-589" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-590"><a href="#cb1-590" aria-hidden="true" tabindex="-1"></a><span class="fu">### 4. Develop More Realistic Simulation Scenarios</span></span>
+<span id="cb1-591"><a href="#cb1-591" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-592"><a href="#cb1-592" aria-hidden="true" tabindex="-1"></a>The current Monte Carlo simulation assumes a fixed delay probability within each scenario. Future simulations could use different probabilities based on airline, airport, departure time, and weather conditions.</span>
+<span id="cb1-593"><a href="#cb1-593" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-594"><a href="#cb1-594" aria-hidden="true" tabindex="-1"></a>This would allow the simulation to represent more realistic operating conditions rather than assuming that every flight has the same probability of being delayed.</span>
+<span id="cb1-595"><a href="#cb1-595" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-596"><a href="#cb1-596" aria-hidden="true" tabindex="-1"></a><span class="fu">### 5. Explore Operational and Financial Impacts</span></span>
+<span id="cb1-597"><a href="#cb1-597" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-598"><a href="#cb1-598" aria-hidden="true" tabindex="-1"></a>Another opportunity would be to connect flight delays to their potential operational and financial consequences. Future analysis could estimate the effects of delays on aircraft utilization, missed connections, staffing, fuel consumption, and airline operating costs.</span>
+<span id="cb1-599"><a href="#cb1-599" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-600"><a href="#cb1-600" aria-hidden="true" tabindex="-1"></a>These additions could help translate statistical findings into practical information for airline management and operational planning.</span>
+<span id="cb1-601"><a href="#cb1-601" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-602"><a href="#cb1-602" aria-hidden="true" tabindex="-1"></a><span class="fu">## Final Thoughts</span></span>
+<span id="cb1-603"><a href="#cb1-603" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-604"><a href="#cb1-604" aria-hidden="true" tabindex="-1"></a>Airline delays are influenced by multiple interconnected factors, making them a challenging problem to predict and manage. This project demonstrates that combining different mathematical approaches can provide a broader understanding of the problem than relying on a single model.</span>
+<span id="cb1-605"><a href="#cb1-605" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-606"><a href="#cb1-606" aria-hidden="true" tabindex="-1"></a>The findings highlight the value of data-driven analysis in identifying patterns, evaluating uncertainty, and understanding how operational disruptions may develop. With additional data and more advanced modeling techniques, this work could be expanded into a more comprehensive framework for analyzing and anticipating airline delays.</span></code><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></pre></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

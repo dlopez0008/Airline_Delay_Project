@@ -1,0 +1,34 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "Airline Delay Modeling"
+  navbar:
+    background: "#14263D"
+    foreground: "#FFFFFF"
+    left:
+      - text: "Home"
+        href: index.qmd
+      - text: "Introduction"
+        href: "#introduction"
+      - text: "Dataset"
+        href: "#dataset"
+      - text: "Methodology"
+        href: "#methodology"
+      - text: "Results"
+        href: "#results"
+      - text: "Conclusion"
+        href: "#conclusion"
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show Python Code"
+    code-tools: true
+    smooth-scroll: true
+    number-sections: true
